@@ -246,7 +246,7 @@ class PageInfo:
     if self.page_size is None:
       return ''
     
-    return 'LIMIT %s OFFSET %s' % (self.page_size, (self.page_number - 1) * self.page_size)
+    return '\nLIMIT %s OFFSET %s' % (self.page_size, (self.page_number - 1) * self.page_size)
 default_page_info = PageInfo(1, None)
 
 def is_valid_page_info(obj:any) -> bool:
