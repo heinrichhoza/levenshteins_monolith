@@ -1,6 +1,6 @@
 USE levenshteins_monolith;
 
-INSERT INTO WORDS (word)
+INSERT INTO words (word, matchable)
 VALUES
   ("a", TRUE),
   ("aa", TRUE),
@@ -270823,4 +270823,4 @@ VALUES
   ("zythia", TRUE),
   ("zythum", TRUE),
   ("zyzomys", TRUE),
-  ("zyzzogeton");
+  ("zyzzogeton", TRUE);

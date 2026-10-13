@@ -1,20 +1,23 @@
-CREATE DATABASE IF NOT EXISTS levenshteins_monolith;
+DROP DATABASE IF EXISTS levenshteins_monolith;
+CREATE DATABASE levenshteins_monolith;
 
 USE levenshteins_monolith;
 
 DROP USER IF EXISTS 'levenshtein'@'%';
-CREATE USER 'levenshtein'@'%' IDENTIFIED BY $USER_PASSWORD;
+CREATE USER 'levenshtein'@'%' IDENTIFIED BY $LEVENSHTEIN_PASSWORD;
 
 DROP USER IF EXISTS 'leven_calculator'@'%';
-CREATE USER 'leven_calculator'@'%' IDENTIFIED BY $CALC_PASSWORD;
+CREATE USER 'leven_calculator'@'%' IDENTIFIED BY $LEVENSHTEIN_CALCULATOR_PASSWORD;
 
 CREATE TABLE words
 (
   id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
-  word TEXT NOT NULL,
+  word VARCHAR(64) NOT NULL,
   UNIQUE(word),
   INDEX(word),
-  matchable BOOLEAN NOT NULL DEFAULT FALSE
+  matchable BOOLEAN NOT NULL DEFAULT FALSE,
+  INDEX(matchable),
+  INDEX(word, matchable)
 );
 
 GRANT INSERT ON levenshteins_monolith.words TO 'levenshtein'@'%';
