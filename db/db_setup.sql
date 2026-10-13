@@ -25,7 +25,7 @@ GRANT SELECT ON levenshteins_monolith.words TO 'leven_calculator'@'%';
 CREATE TABLE phrases
 (
   id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
-  max_calculated_distance TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  max_calculated_distance TINYINT UNSIGNED NOT NULL DEFAULT 0
 );
 
 GRANT INSERT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
@@ -78,7 +78,7 @@ GRANT SELECT ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
 CREATE TABLE statuses
 (
   id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
-  name VARCHAR(10) NOT NULL
+  name VARCHAR(12) NOT NULL
 );
 
 INSERT INTO statuses (id, name) VALUES (0, 'requested'), (1, 'in progress'), (2, 'done'), (3, 'abandoned');
