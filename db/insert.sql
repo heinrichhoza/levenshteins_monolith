@@ -1,3 +1,5 @@
+USE levenshteins_monolith;
+
 INSERT INTO WORDS (word)
 VALUES
   ("a", TRUE),

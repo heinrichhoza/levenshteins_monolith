@@ -17,11 +17,21 @@ CREATE TABLE words
   matchable BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+GRANT INSERT ON levenshteins_monolith.words TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.words TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.words TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.words TO 'leven_calculator'@'%';
+
 CREATE TABLE phrases
 (
   id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
   max_calculated_distance TINYINT UNSIGNED NOT NULL DEFAULT 0,
 );
+
+GRANT INSERT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.phrases TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.phrases TO 'leven_calculator'@'%';
 
 CREATE TABLE phrases_words
 (
@@ -37,6 +47,11 @@ CREATE TABLE phrases_words
     ON UPDATE CASCADE,
   idx TINYINT UNSIGNED
 );
+
+GRANT INSERT ON levenshteins_monolith.phrases_words TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.phrases_words TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.phrases_words TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.phrases_words TO 'leven_calculator'@'%';
 
 CREATE TABLE distances
 (
@@ -56,13 +71,20 @@ CREATE TABLE distances
   ignores_spaces BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+GRANT SELECT ON levenshteins_monolith.distances TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
+
 CREATE TABLE statuses
 (
   id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
   name VARCHAR(10) NOT NULL
 );
 
-INSERT INTO statuses (id, name) VALUES (0, 'requested'), (1, 'in progress'), (2, 'done');
+INSERT INTO statuses (id, name) VALUES (0, 'requested'), (1, 'in progress'), (2, 'done'), (3, 'abandoned');
+
+GRANT SELECT ON levenshteins_monolith.statuses TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.statuses TO 'leven_calculator'@'%';
 
 CREATE TABLE requests
 (
@@ -80,3 +102,9 @@ CREATE TABLE requests
   requested_distance TINYINT DEFAULT NULL,
   runtime BIGINT DEFAULT NULL
 );
+
+GRANT INSERT ON levenshteins_monolith.requests TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.requests TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
+GRANT UPDATE ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
