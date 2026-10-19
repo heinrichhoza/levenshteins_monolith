@@ -2,9 +2,51 @@ class Word:
   def __init__(self, word_id:int, word:str):
     self.id = word_id
     self.word = word
+  
+  def __eq__(self, other):
+    return isinstance(other, Word) \
+      and self.id == other.id \
+      and self.word == other.word
+  
+  def __ne__(self, other):
+    return not self == other
+  
+  def __hash__(self):
+    return hash((self.id, self.word))
+  
+  def __len__(self):
+    return len(self.word)
+  
+  def __repr__(self):
+    return f'Word({str(self)})'
+  
+  def __str__(self):
+    return f'{self.id}. {self.word}'
 
 class Phrase:
-  def __init__(self, phrase_id:int, words:list[Word], similar_phrases:dict[int, 'Phrase']):
+  def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, 'Phrase']):
     self.id = phrase_id
     self.words = words
+    self.full_phrase = ' '.join(word.word for word in words)
+    self.max_calculated_distance = max_calculated_distance
     self.similar_phrases = similar_phrases
+  
+  def __eq__(self, other):
+    return isinstance(other, Phrase) \
+      and self.id == other.id \
+      and self.words == other.words
+  
+  def __ne__(self, other):
+    return not self == other
+  
+  def __hash__(self):
+    return hash((self.id, self.words))
+  
+  def __len__(self):
+    return len(self.words)
+  
+  def __repr__(self):
+    return f'Phrase({str(self)})'
+  
+  def __str__(self):
+    return f'{self.id}. {self.full_phrase}'

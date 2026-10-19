@@ -2,13 +2,14 @@ from logic.phrases import get_phrases
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Message, Response
 
 class Phrases:
-  def __init__(self, phrases):
+  def __init__(self, phrases, phrase_ct):
     self.phrases = phrases
+    self.total_count = phrase_ct
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
-  # i could add pagination here ... if i felt like putting in some effort.  maybe later.
-  phrases = get_phrases()
-  return Response(Phrases(phrases), HTTPStatusCodes.HTTP200)
+  # TODO: add pagination
+  phrases, phrase_ct = get_phrases()
+  return Response(Phrases(phrases, phrase_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \
 (

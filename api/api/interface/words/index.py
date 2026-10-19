@@ -1,4 +1,4 @@
-from logic.words import get_words, get_word_ct
+from logic.words import get_words
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from util.infrastructure.response_list_modifiers import PageInfo
 from util.levenshtein.words import GetWordsQueryParams
@@ -10,6 +10,10 @@ class Words:
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
   grievances = []
+  
+  word_part, word_part_error = GetWordsQueryParams.WORD_PART.get_value(query_params, return_error_message=True)
+  if word_part_error is not None:
+    grievances.append(word_part_error)
   
   page_number, page_number_error = GetWordsQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
   if page_number_error is not None:
@@ -24,8 +28,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   
   page = PageInfo(page_number, page_size)
   
-  words = get_words(include_unmatchable_words=False, page=page)
-  word_ct = get_word_ct(include_unmatchable_words=False)
+  words, word_ct = get_words(word_part=word_part, include_unmatchable_words=False, page=page)
   
   return Response(Words(words, word_ct), HTTPStatusCodes.HTTP200)
 
