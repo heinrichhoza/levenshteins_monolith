@@ -89,7 +89,7 @@ INSERT INTO statuses (id, name) VALUES (0, 'requested'), (1, 'in progress'), (2,
 GRANT SELECT ON levenshteins_monolith.statuses TO 'levenshtein'@'%';
 GRANT SELECT ON levenshteins_monolith.statuses TO 'leven_calculator'@'%';
 
-CREATE TABLE requests
+CREATE TABLE jobs
 (
   id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
   status_id TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -106,8 +106,8 @@ CREATE TABLE requests
   runtime BIGINT DEFAULT NULL
 );
 
-GRANT INSERT ON levenshteins_monolith.requests TO 'levenshtein'@'%';
-GRANT SELECT ON levenshteins_monolith.requests TO 'levenshtein'@'%';
-GRANT INSERT ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
-GRANT SELECT ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
-GRANT UPDATE ON levenshteins_monolith.requests TO 'leven_calculator'@'%';
+GRANT INSERT ON levenshteins_monolith.jobs TO 'levenshtein'@'%';
+GRANT SELECT ON levenshteins_monolith.jobs TO 'levenshtein'@'%';
+GRANT INSERT ON levenshteins_monolith.jobs TO 'leven_calculator'@'%';
+GRANT SELECT ON levenshteins_monolith.jobs TO 'leven_calculator'@'%';
+GRANT UPDATE ON levenshteins_monolith.jobs TO 'leven_calculator'@'%';
