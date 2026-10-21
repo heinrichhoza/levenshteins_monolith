@@ -14,7 +14,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
 get = EndpointData \
 (
   _get,
-  EndpointHelp(description='this allows an HTTP client to get a message and ensure that requests work.'),
+  EndpointHelp(description='this gets a list of all stored phrases without any distances to other phrases.  to get a phrase\'s distances to other phrases, get the specific phrase by id.'),
   { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
   HTTPMIMETypes.APPLICATION_YAML
 )

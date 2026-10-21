@@ -1,6 +1,7 @@
 from logic.words import get_words
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from util.infrastructure.response_list_modifiers import PageInfo
+from util.levenshtein.util import PaginationQueryParams
 from util.levenshtein.words import GetWordsQueryParams
 
 class Words:
@@ -15,11 +16,11 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   if word_part_error is not None:
     grievances.append(word_part_error)
   
-  page_number, page_number_error = GetWordsQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
+  page_number, page_number_error = PaginationQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
   if page_number_error is not None:
     grievances.append(page_number_error)
   
-  page_size, page_size_error = GetWordsQueryParams.PAGE_SIZE.get_value(query_params, return_error_message=True)
+  page_size, page_size_error = PaginationQueryParams.PAGE_SIZE.get_value(query_params, return_error_message=True)
   if page_size_error is not None:
     grievances.append(page_size_error)
   
@@ -35,7 +36,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
 get = EndpointData \
 (
   _get,
-  EndpointHelp(description='this allows an HTTP client to get a message and ensure that requests work.'),
+  EndpointHelp(query_params=(GetWordsQueryParams.WORD_PART, PaginationQueryParams.PAGE_SIZE, PaginationQueryParams.PAGE_NUMBER), description='gets a list of words that are used to build phrases and their IDs.'),
   { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
   HTTPMIMETypes.APPLICATION_YAML
 )

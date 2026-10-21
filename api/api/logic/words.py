@@ -17,7 +17,7 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  words = get_db_words(word_part=word_part, include_unmatchable_words=include_unmatchable_words, page=page)
+  words = get_db_words(word_part=word_part, include_unmatchable_words=include_unmatchable_words, page_info=page)
   word_ct = get_db_word_ct(word_part=word_part, include_unmatchable_words=include_unmatchable_words)
   
   return words, word_ct
