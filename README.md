@@ -8,7 +8,7 @@ this was motivated by a magic item or a d&amp;d campaign that allowed a spell-ca
 the process of computing all phrases within edit distance N of a source phrase runs in exponential time with respect to N. because of that, i wanted to let that process run in the background and write results to a database where i can index them and optmize lookup times so that they're more reasonably viewable.
 
 # other implementation notes
-this runs on top of my [dockered lamp stack](https://github.com/heinrichhoza/dockered_lamp).
+this runs on top of my [dockered lamp stack](https://github.com/heinrichhoza/dockered_lamp).  however, i moved the api's Dockerfile to `api/docker/Dockerfile` so that i could include another Dockerfile for the compute image (in `cli/docker`).
 
 # to do
 the number of phrases that are "close" to a source phrase grows quickly with respect to edit distance, so i want to use NLTK to filter them down based on whether they're grammatical, noun phrases, etc.
