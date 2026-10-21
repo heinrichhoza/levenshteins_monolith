@@ -120,7 +120,7 @@ def get_contents(environment, headers):
     printable_request_info += '  * %s: %s\n' % (param_name, query_params[param_name])
   
   body = get_request_body(environment)
-  printable_request_info += 'body: %s' % (None if body is None else body.decode(), )
+  printable_request_info += 'body: %s\n' % (None if body is None else body.decode(), )
   
   get_logger().debug(printable_request_info)
   

@@ -27,9 +27,9 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   if len(grievances) > 0:
     raise BaseException('\n'.join(grievances))
   
-  page = PageInfo(page_number, page_size)
+  page_info = PageInfo(page_number, page_size)
   
-  words, word_ct = get_words(word_part=word_part, include_unmatchable_words=False, page=page)
+  words, word_ct = get_words(word_part=word_part, include_unmatchable_words=False, page_info=page_info)
   
   return Response(Words(words, word_ct), HTTPStatusCodes.HTTP200)
 
