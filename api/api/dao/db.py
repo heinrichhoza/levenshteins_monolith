@@ -2,7 +2,7 @@ from dao.mysql_utils import get_cursor
 from models.phrase import Phrase, Word
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info, FilterInfo
 
-def get_words(word_part:str = None, include_unmatchable_words:bool = False, page:PageInfo = default_page_info) -> list[Word]:
+def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> list[Word]:
   grievances = []
   
   if word_part is not None and not isinstance(word_part, str):
@@ -11,7 +11,7 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   if not isinstance(include_unmatchable_words, bool):
     grievances.append('the "include unmatchable words" flag must be a boolean.')
   
-  if not isinstance(page, PageInfo):
+  if not isinstance(page_info, PageInfo):
     grievances.append('a page must be a PageInfo.')
   
   if len(grievances) > 0:
@@ -25,11 +25,17 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   args.append(not include_unmatchable_words)
   
   if word_part is not None:
-    query += '  AND word_part LIKE "%%s%"\n'
+    if not word_part.startswith('%'):
+      word_part = f'%{word_part}'
+    
+    if not word_part.endswith('%'):
+      word_part = f'{word_part}%'
+    
+    query += '  AND word_part LIKE %s\n'
     args.append(word_part)
   
   query += 'ORDER BY word%s;' \
-             % (str(page), )
+             % (str(page_info), )
   
   args = tuple(args)
   
