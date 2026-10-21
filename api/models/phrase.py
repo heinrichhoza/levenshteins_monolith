@@ -1,3 +1,5 @@
+from enum import Enum
+
 class Word:
   def __init__(self, word_id:int, word:str):
     self.id = word_id
@@ -50,3 +52,16 @@ class Phrase:
   
   def __str__(self):
     return f'{self.id}. {self.full_phrase}'
+
+class Status(Enum):
+  REQUESTED   = 0
+  IN_PROGRESS = 1
+  COMPLETED   = 2
+  ABANDONED   = 3
+
+class Job:
+  def __init__(self, phrase:Phrase, requested_distance:int, status:Status = Status.REQUESTED, runtime:int = None):
+    self.phrase = phrase
+    self.requested_distance = requested_distance
+    self.status = status
+    self.runtime = runtime

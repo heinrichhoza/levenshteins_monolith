@@ -46,7 +46,7 @@ RUN python3 -m venv . \
  && ./bin/pip3.11 install wheel \
  && ./bin/pip3.11 install -r /web/requirements.txt
 
-COPY api /web/api
+COPY .. /web/api
 
 CMD . ./bin/activate \
  && mod_wsgi-express start-server index.py \

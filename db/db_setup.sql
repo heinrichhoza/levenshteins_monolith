@@ -70,8 +70,9 @@ CREATE TABLE distances
     REFERENCES phrases(id)
     ON UPDATE CASCADE
     ON DELETE CASCADE,
+  UNIQUE(source_phrase_id, target_phrase_id, ignores_spaces),
   INDEX(source_phrase_id, distance, target_phrase_id),
-  ignores_spaces BOOLEAN NOT NULL DEFAULT TRUE
+  ignores_spaces BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 GRANT SELECT ON levenshteins_monolith.distances TO 'levenshtein'@'%';
