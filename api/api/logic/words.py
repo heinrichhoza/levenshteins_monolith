@@ -1,4 +1,4 @@
-from dao.db import get_words as get_db_words, get_word_ct as get_db_word_ct
+from dao.db import get_words as get_db_words
 from models.phrase import Word
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
@@ -17,7 +17,6 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  words = get_db_words(word_part=word_part, include_unmatchable_words=include_unmatchable_words, page_info=page)
-  word_ct = get_db_word_ct(word_part=word_part, include_unmatchable_words=include_unmatchable_words)
+  words, word_ct = get_db_words(word_part=word_part, include_unmatchable_words=include_unmatchable_words, page_info=page)
   
   return words, word_ct

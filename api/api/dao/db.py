@@ -2,7 +2,7 @@ from dao.mysql_utils import get_cursor
 from models.phrase import Phrase, Word
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info, FilterInfo
 
-def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> list[Word]:
+def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Word], int]:
   grievances = []
   
   if word_part is not None and not isinstance(word_part, str):
@@ -19,9 +19,10 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   
   args  = list()
   
-  query = 'SELECT id, word\n' \
-          'FROM words\n' \
-          'WHERE matchable = %s\n'
+  select_clause = 'SELECT id, word'
+  from_clause   = '\nFROM words'
+  
+  where_clause  = '\nWHERE matchable = %s'
   args.append(not include_unmatchable_words)
   
   if word_part is not None:
@@ -31,40 +32,30 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
     if not word_part.endswith('%'):
       word_part = f'{word_part}%'
     
-    query += '  AND word_part LIKE %s\n'
+    where_clause += '\n  AND word_part LIKE %s'
     args.append(word_part)
   
-  query += 'ORDER BY word%s;' \
-             % (str(page_info), )
+  order_query = '\nORDER BY word'
+  limit_query = str(page_info)
   
   args = tuple(args)
   
-  result = []
+  query = select_clause + from_clause + where_clause + order_query + limit_query
+  words = []
   with get_cursor() as cursor:
     ct = cursor.get_cursor().execute(query, args)
     for i in range(ct):
       db_word = cursor.get_cursor().fetchone()
-      result.append(Word(db_word['id'], db_word['word']))
+      words.append(Word(db_word['id'], db_word['word']))
   
-  return result
-
-def get_word_ct(include_unmatchable_words:bool = False) -> int:
-  if not isinstance(include_unmatchable_words, bool):
-    raise TypeError('the "include unmatchable words" flag must be a boolean.')
+  select_clause = 'SELECT id'
   
-  query = 'SELECT word\n' \
-          'FROM words\n' \
-          'WHERE matchable = %s;'
-  
-  args = ((not include_unmatchable_words),)
-  
-  result = None
+  query = select_clause + from_clause + where_clause
+  word_ct = None
   with get_cursor() as cursor:
-    result = cursor.get_cursor().execute(query, args)
+    word_ct = cursor.get_cursor().execute(query, args)
   
-  return result
-
-
+  return words, word_ct
 
 def get_phrases(page_info:PageInfo) -> list[Phrase]:
   if not isinstance(page_info, PageInfo):
@@ -111,6 +102,3 @@ def get_phrase_ct() -> int:
     result = cursor.get_cursor().execute(query, args)
   
   return result
-
-def _get_phrases_where_and_args(phrase_filter:FilterInfo) -> tuple[str, tuple]:
-  pass
