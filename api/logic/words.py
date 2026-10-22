@@ -1,5 +1,5 @@
 from dao.db import get_words as get_db_words
-from models.phrase import Word
+from models.lm import Word
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Word], int]:

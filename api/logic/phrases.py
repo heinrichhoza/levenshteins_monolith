@@ -1,5 +1,5 @@
 from dao.db import get_phrases as get_db_phrases
-from models.phrase import Phrase
+from models.lm import Phrase
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_phrases(page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:

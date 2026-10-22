@@ -1,5 +1,5 @@
 from dao.mysql_utils import get_cursor
-from models.phrase import Phrase, Word
+from models.lm import Phrase, Word
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Word], int]:

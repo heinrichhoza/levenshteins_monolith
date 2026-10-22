@@ -1,4 +1,5 @@
-from logic.phrases import get_jobs
+from logic.jobs import get_jobs, post_job
+from models.factories import job_factory
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from util.infrastructure.response_list_modifiers import PageInfo
 from util.levenshtein.util import PaginationQueryParams
@@ -25,7 +26,21 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
 get = EndpointData \
 (
   _get,
-  EndpointHelp(query_params=(PaginationQueryParams.PAGE_SIZE, PaginationQueryParams.PAGE_NUMBER), description='this gets a list of all requests, sorted first by status and then by submit time.  it also get runtime stats for complete jobs.'),
+  EndpointHelp(query_params=(PaginationQueryParams.PAGE_SIZE, PaginationQueryParams.PAGE_NUMBER), description='this gets a list of all jobs, sorted first by status and then by submit time.  it also get runtime stats for complete jobs.'),
+  { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
+  HTTPMIMETypes.APPLICATION_YAML
+)
+
+def _post(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
+  job = job_factory.build_from_raw_text(body)
+  job = post_job(job)
+  
+  return Response(job, HTTPStatusCodes.HTTP200)
+
+post = EndpointData \
+(
+  _post,
+  EndpointHelp(description='this submits a new job.'),
   { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
   HTTPMIMETypes.APPLICATION_YAML
 )
