@@ -29,14 +29,14 @@ RUN echo "" >> /etc/apache2/apache2.conf \
  && service apache2 restart
 
 RUN mkdir /web \
- && mkdir /web/api
-COPY requirements.txt /web
+ && mkdir /web/api \
+ && chown -R webrunner:webrunner /web \
+ && mkdir /var/log/service \
+ && echo "" > /var/log/service/out.log \
+ && chown -R webrunner:webrunner /var/log/service
 
-RUN mkdir /var/log/service
-
+COPY api/docker/requirements.txt /web
 WORKDIR /web/api
-RUN chown webrunner . \
- && chown webrunner /var/log/service
 
 USER webrunner
 
@@ -45,8 +45,7 @@ RUN python3 -m venv . \
  && . ./bin/activate \
  && ./bin/pip3.11 install wheel \
  && ./bin/pip3.11 install -r /web/requirements.txt
-
-COPY .. /web/api
+COPY api /web/api
 
 CMD . ./bin/activate \
  && mod_wsgi-express start-server index.py \
