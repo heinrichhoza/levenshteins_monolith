@@ -1,6 +1,18 @@
 from dao.mysql_utils import get_cursor
-from models.lm import Phrase, Word
+from models.lm import Phrase, Word, Job
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
+
+def get_word_by_content(word:str) -> Word:
+  query = 'SELECT id FROM words WHERE word = %s;'
+  args = (word, )
+  
+  result = None
+  with get_cursor() as cursor:
+    ct = cursor.execute(query, args)
+    if ct == 1:
+      result = Word(cursor.fetchone()['id'], word)
+  
+  return result
 
 def get_words(word_part:str = None, include_unmatchable_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Word], int]:
   if page_info is None:
@@ -63,6 +75,25 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   
   return words, word_ct
 
+def save_word(word:Word) -> Word:
+  if word.id is not None:
+    return Word(word.id, word.word)
+  
+  query = 'INSERT INTO words (word) VALUES (%s);'
+  args = (word.word, )
+  
+  result = None
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+    
+    query = 'SELECT LAST_INSERT_ID() AS id;'
+    args  = tuple()
+    cursor.get_cursor().execute(query, )
+    word_id = cursor.get_cursor().fetchone()
+    result = Word(word_id['id'], word.word)
+  
+  return result
+
 def get_phrases(page_info:PageInfo) -> tuple[list[Phrase], int]:
   if page_info is None:
     page_info = default_page_info
@@ -114,3 +145,72 @@ def get_phrases(page_info:PageInfo) -> tuple[list[Phrase], int]:
     phrase_ct = cursor.get_cursor().execute(query, args)
   
   return phrases, phrase_ct
+
+def save_phrase(phrase:Phrase) -> Phrase:
+  if not isinstance(phrase, Phrase):
+    raise TypeError('a phrase must be a Phrase.')
+  
+  if phrase.id is None:
+    phrase = _insert_phrase(phrase)
+  else:
+    phrase = _update_phrase(phrase)
+  
+  if phrase.words is not None:
+    query = 'DELETE FROM phrases_words WHERE phrase_id = %s;'
+    args  = (phrase.id, )
+    with get_cursor() as cursor:
+      cursor.get_cursor().execute(query, args)
+    
+    query = 'INSERT INTO phrases_words (phrase_id, word_id, idx)\nVALUES'
+    args  = []
+    
+    idx = 0
+    for word in phrase.words:
+      if word.id is None:
+        word = save_word(word)
+      
+      query += '\n  (%s, %s, %s)'
+      args  += [phrase.id, word.id, idx]
+      idx   += 1
+    
+    query += ';'
+    args   = tuple(args)
+    with get_cursor() as cursor:
+      cursor.get_cursor().execute(query, args)
+
+def _insert_phrase(phrase:Phrase) -> Phrase:
+  query = 'INSERT INTO phrases;'
+  args  = tuple()
+  
+  result = None
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+    query = 'SELECT LAST_INSERT_ID() AS id;'
+    cursor.get_cursor().execute(query, args)
+    phrase_id = cursor.get_cursor().fetchone()['id']
+    result = Phrase(phrase_id, phrase.words, None, None)
+  
+  return result
+
+def _update_phrase(phrase:Phrase) -> Phrase:
+  if phrase.max_calculated_distance is None:
+    return Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+  
+  query = 'UPDATE phrases SET max_calculated_distance = %s WHERE phrase_id = %s;'
+  args = (phrase.max_calculated_distance, phrase.id)
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+  
+  return Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+
+def save_job(job:Job) -> Job:
+  if not isinstance(job, Job):
+    raise TypeError('a job must be a Job.')
+  
+  if job.phrase is not None:
+    save_phrase(job.phrase)
+  
+  if job.id is None:
+    return _insert_job(job)
+  else:
+    return _update_job(job)

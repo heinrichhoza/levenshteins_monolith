@@ -58,10 +58,14 @@ class Status(Enum):
   IN_PROGRESS = 1
   COMPLETED   = 2
   ABANDONED   = 3
+statuses_by_value = {status.name.lower(): status for status in Status}
 
 class Job:
-  def __init__(self, phrase:Phrase, requested_distance:int, status:Status = Status.REQUESTED, runtime:int = None):
+  def __init__(self, job_id:int, phrase:Phrase, requested_distance:int, status:Status = Status.REQUESTED, calculation_runtime:int = None, storage_runtime:int = None, total_runtime:int = None):
+    self.id = job_id
     self.phrase = phrase
     self.requested_distance = requested_distance
     self.status = status
-    self.runtime = runtime
+    self.calculation_runtime = calculation_runtime
+    self.storage_runtime = storage_runtime
+    self.total_runtime = total_runtime

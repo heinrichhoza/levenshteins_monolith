@@ -104,7 +104,9 @@ CREATE TABLE jobs
     ON UPDATE CASCADE
     ON DELETE CASCADE,
   requested_distance TINYINT DEFAULT NULL,
-  runtime BIGINT DEFAULT NULL
+  calculation_runtime BIGINT DEFAULT NULL,
+  storage_runtime BIGINT DEFAULT NULL,
+  total_runtime BIGINT DEFAULT NULL
 );
 
 GRANT INSERT ON levenshteins_monolith.jobs TO 'levenshtein'@'%';
