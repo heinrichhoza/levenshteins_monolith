@@ -48,7 +48,7 @@ CREATE TABLE phrases_words
     REFERENCES words(id)
     ON DELETE CASCADE
     ON UPDATE CASCADE,
-  idx TINYINT UNSIGNED
+  idx TINYINT UNSIGNED NOT NULL
 );
 
 GRANT INSERT ON levenshteins_monolith.phrases_words TO 'levenshtein'@'%';
