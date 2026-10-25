@@ -17,7 +17,9 @@ CREATE TABLE words
   INDEX(word),
   matchable BOOLEAN NOT NULL DEFAULT FALSE,
   INDEX(matchable),
-  INDEX(word, matchable)
+  INDEX(word, matchable),
+  grammatical BOOLEAN DEFAULT NULL,
+  INDEX(grammatical)
 );
 
 GRANT INSERT ON levenshteins_monolith.words TO 'levenshtein'@'%';
