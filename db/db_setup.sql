@@ -17,9 +17,7 @@ CREATE TABLE words
   INDEX(word),
   matchable BOOLEAN NOT NULL DEFAULT FALSE,
   INDEX(matchable),
-  INDEX(word, matchable),
-  grammatical BOOLEAN DEFAULT NULL,
-  INDEX(grammatical)
+  INDEX(word, matchable)
 );
 
 GRANT INSERT ON levenshteins_monolith.words TO 'levenshtein'@'%';
@@ -30,7 +28,9 @@ GRANT SELECT ON levenshteins_monolith.words TO 'leven_calculator'@'%';
 CREATE TABLE phrases
 (
   id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
-  max_calculated_distance TINYINT UNSIGNED NOT NULL DEFAULT 0
+  max_calculated_distance TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  grammatical BOOLEAN DEFAULT NULL,
+  INDEX(grammatical)
 );
 
 GRANT INSERT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
