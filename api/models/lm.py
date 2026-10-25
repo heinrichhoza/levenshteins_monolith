@@ -29,7 +29,7 @@ class Phrase:
   def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, 'Phrase']):
     self.id = phrase_id
     self.words = words
-    self.full_phrase = ' '.join(word.word for word in words)
+    self.full_phrase = ' '.join([(word.word + '!') for word in words])
     self.max_calculated_distance = max_calculated_distance
     self.similar_phrases = similar_phrases
   
@@ -54,10 +54,20 @@ class Phrase:
     return f'{self.id}. {self.full_phrase}'
 
 class Status(Enum):
-  REQUESTED   = 0
-  IN_PROGRESS = 1
-  COMPLETED   = 2
-  ABANDONED   = 3
+  def __init__(self, status_id:int, status_name:str):
+    self.status_id   = status_id
+    self.status_name = status_name
+  
+  def __repr__(self) -> str:
+    return str(self)
+  
+  def __str__(self) -> str:
+    return self.status_name
+  
+  REQUESTED   = 0, 'abandoned'
+  IN_PROGRESS = 1, 'completed'
+  COMPLETED   = 2, 'in progress'
+  ABANDONED   = 3, 'requested'
 statuses_by_value = {status.name.lower(): status for status in Status}
 
 class Job:

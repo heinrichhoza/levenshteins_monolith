@@ -8,9 +8,9 @@ def get_word_by_content(word:str) -> Word:
   
   result = None
   with get_cursor() as cursor:
-    ct = cursor.execute(query, args)
+    ct = cursor.get_cursor().execute(query, args)
     if ct == 1:
-      result = Word(cursor.fetchone()['id'], word)
+      result = Word(cursor.get_cursor().fetchone()['id'], word)
   
   return result
 
@@ -76,8 +76,9 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
   return words, word_ct
 
 def save_word(word:Word) -> Word:
-  if word.id is not None:
-    return Word(word.id, word.word)
+  existing_word = get_word_by_content(word.word)
+  if existing_word is not None:
+    return existing_word
   
   query = 'INSERT INTO words (word) VALUES (%s);'
   args = (word.word, )
@@ -88,44 +89,118 @@ def save_word(word:Word) -> Word:
     
     query = 'SELECT LAST_INSERT_ID() AS id;'
     args  = tuple()
-    cursor.get_cursor().execute(query, )
+    cursor.get_cursor().execute(query, args)
     word_id = cursor.get_cursor().fetchone()
     result = Word(word_id['id'], word.word)
   
   return result
 
-def get_phrases(page_info:PageInfo) -> tuple[list[Phrase], int]:
+def get_phrase_by_words(words:list[Word]) -> Phrase:
+  if not isinstance(words, (tuple, list)):
+    raise TypeError('words must be a list or tuple of Words.')
+  
+  if len(words) < 1:
+    raise ValueError('a phrase must have at least one word.')
+  
+  args = []
+  
+  select_clause = 'SELECT phrase_id'
+  from_clause   = 'FROM phrases_words'
+  
+  id_filled_words = []
+  word_predicates = []
+  idx = 0
+  for word in words:
+    if not isinstance(word, Word):
+      raise TypeError('words must be a list or tuple of Words.')
+    
+    if word.id is None:
+      word = get_word_by_content(word.word)
+      if word is None:
+        raise ValueError('can only find a phrase by words using words with IDs.')
+      
+      id_filled_words.append(word)
+    
+    word_predicates.append('phrase_id IN (SELECT phrase_id FROM phrases_words WHERE word_id = %s and idx = %s)')
+    args.append(word.id)
+    args.append(idx)
+    
+    idx += 1
+  
+  where_clause  = None if len(word_predicates) == 0 else 'WHERE %s' % ('\n  AND '.join(word_predicates), )
+  group_clause  = 'GROUP BY phrase_id'
+  having_clause = 'HAVING MAX(idx) = %s'
+  args.append(idx - 1)
+  
+  clauses   = [select_clause, from_clause, where_clause, group_clause, having_clause]
+  query     = '%s;' % ('\n'.join(clauses), )
+  args      = tuple(args)
+  phrase_id = None
+  with get_cursor() as cursor:
+    ct = cursor.get_cursor().execute(query, args)
+    if ct > 0:
+      phrase_id = cursor.get_cursor().fetchone()['phrase_id']
+  
+  if phrase_id is None:
+    return None
+  
+  phrases, phrase_ct = get_phrases(phrase_id)
+  
+  if phrase_ct == 0:
+    return None
+  
+  if phrase_ct == 1:
+    phrase = phrases[0]
+    return phrase
+  
+  raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
+
+def get_phrases(phrase_id:int = None, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   if page_info is None:
     page_info = default_page_info
   
   if not isinstance(page_info, PageInfo):
     raise TypeError('page info must be a PageInfo.')
   
+  args = []
+  
   select_clause = 'SELECT\n' \
                   '  p.id AS phrase_id,\n' \
                   '  max_calculated_distance,\n' \
                   '  w.id AS word_id,\n' \
-                  '  w.word AS word\n'
+                  '  w.word AS word'
   from_clause   = 'FROM phrases AS p\n' \
                   '  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
-                  '    INNER JOIN words AS w ON w.id = p_w.word_id\n'
+                  '    INNER JOIN words AS w ON w.id = p_w.word_id'
+  where_clause  = ''
+  if phrase_id is not None:
+    where_clause = 'WHERE p.id = %s'
+    args.append(phrase_id)
+  
   order_clause  = 'ORDER BY p.id ASC, p_w.idx ASC'
   limit_clause  = str(page_info)
   
-  clauses = [select_clause, from_clause, order_clause]
+  clauses = [select_clause, from_clause]
+  
+  if len(where_clause) > 0:
+    clauses.append(where_clause)
+  
+  clauses.append(order_clause)
+  
   if len(limit_clause) > 0:
     clauses.append(limit_clause)
   
-  query   = '\n'.join(clauses)
-  args    = tuple()
+  query   = '%s;' % ('\n'.join(clauses), )
+  args    = tuple(args)
   phrases = []
+  
   with get_cursor() as cursor:
     ct = cursor.get_cursor().execute(query, args)
     phrase = None
     for i in range(ct):
       dbp = cursor.get_cursor().fetchone()
       
-      phrase_id = dbp['id']
+      phrase_id = dbp['phrase_id']
       if phrase is None or phrase_id != phrase.id:
         if phrase is not None:
           phrases.append(phrase)
@@ -133,13 +208,23 @@ def get_phrases(page_info:PageInfo) -> tuple[list[Phrase], int]:
         phrase = Phrase(phrase_id, list(), dbp['max_calculated_distance'], None)
       
       phrase.words.append(Word(dbp['word_id'], dbp['word']))
+      phrase.full_phrase = '%s%s%s' % (phrase.full_phrase, ' ' if len(phrase.full_phrase) > 0 else '', dbp['word'])
     
     if phrase is not None:
       phrases.append(phrase)
   
   select_clause = 'SELECT p.id AS phrase_id'
+  
+  group_by_clause = 'GROUP BY phrase_id'
+  
   clauses = [select_clause, from_clause]
-  query = '\n'.join(clauses)
+  
+  if len(where_clause) > 0:
+    clauses.append(where_clause)
+  
+  clauses.append(group_by_clause)
+  
+  query = '%s;' % ('\n'.join(clauses), )
   phrase_ct = None
   with get_cursor() as cursor:
     phrase_ct = cursor.get_cursor().execute(query, args)
@@ -151,16 +236,18 @@ def save_phrase(phrase:Phrase) -> Phrase:
     raise TypeError('a phrase must be a Phrase.')
   
   if phrase.id is None:
-    phrase = _insert_phrase(phrase)
+    if phrase.words is None:
+      raise ValueError('a new phrase must have at least one word.')
+    
+    new_phrase = get_phrase_by_words(phrase.words)
+    if new_phrase is not None:
+      return new_phrase
+    
+    new_phrase = _insert_phrase(phrase)
   else:
-    phrase = _update_phrase(phrase)
+    new_phrase = _update_phrase(phrase)
   
   if phrase.words is not None:
-    query = 'DELETE FROM phrases_words WHERE phrase_id = %s;'
-    args  = (phrase.id, )
-    with get_cursor() as cursor:
-      cursor.get_cursor().execute(query, args)
-    
     query = 'INSERT INTO phrases_words (phrase_id, word_id, idx)\nVALUES'
     args  = []
     
@@ -170,16 +257,18 @@ def save_phrase(phrase:Phrase) -> Phrase:
         word = save_word(word)
       
       query += '\n  (%s, %s, %s)'
-      args  += [phrase.id, word.id, idx]
+      args  += [new_phrase.id, word.id, idx]
       idx   += 1
     
     query += ';'
     args   = tuple(args)
     with get_cursor() as cursor:
       cursor.get_cursor().execute(query, args)
+  
+  return new_phrase
 
 def _insert_phrase(phrase:Phrase) -> Phrase:
-  query = 'INSERT INTO phrases;'
+  query = 'INSERT INTO phrases (max_calculated_distance)\nVALUES (0);'
   args  = tuple()
   
   result = None
@@ -208,9 +297,68 @@ def save_job(job:Job) -> Job:
     raise TypeError('a job must be a Job.')
   
   if job.phrase is not None:
-    save_phrase(job.phrase)
+    new_phrase = get_phrase_by_words(job.phrase.words)
+    if new_phrase is None:
+      job.phrase = save_phrase(job.phrase)
+    else:
+      job.phrase = new_phrase
   
   if job.id is None:
     return _insert_job(job)
   else:
     return _update_job(job)
+
+def _insert_job(job:Job) -> Job:
+  query = 'INSERT INTO jobs (phrase_id, requested_distance) VALUES (%s, %s);'
+  args = (job.phrase.id, job.requested_distance)
+  
+  job_id = None
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+    
+    query  = 'SELECT LAST_INSERT_ID() AS id;'
+    args   = ()
+    cursor.get_cursor().execute(query, args)
+    
+    job_id = cursor.get_cursor().fetchone()['id']
+  
+  return Job(job_id, job.phrase, job.requested_distance, job.status)
+
+def _update_job(job:Job) -> Job:
+  if job.id is None:
+    raise ValueError('a job id is required to update a job.')
+  
+  fields = []
+  args   = []
+  
+  if job.status is not None:
+    fields.append('status_id')
+    args.append(job.status.status_id)
+  
+  if job.calculation_runtime is not None:
+    fields.append('calculation_runtime')
+    args.append(job.calculation_runtime)
+  
+  if job.storage_runtime is not None:
+    fields.append('storage_runtime')
+    args.append(job.storage_runtime)
+  
+  if job.total_runtime is not None:
+    fields.append('total_runtime')
+    args.append(job.total_runtime)
+  
+  args.append(job.id)
+  if len(fields) == 0:
+    raise ValueError('only status and runtime can be updated, and at least one must be updated.')
+  
+  fields = '\n  '.join(f'{field} = %s' for field in fields)
+  query = 'UPDATE jobs\n' \
+          'SET\n' \
+          f'  {fields}\n' \
+          'WHERE job_id = %s;'
+  args = tuple(args)
+  
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+  
+  return Job(job.id, job.phrase, job.requested_distance, job.status, job.calculation_runtime, job.storage_runtime, job.total_runtime)

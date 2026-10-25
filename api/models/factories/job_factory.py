@@ -1,9 +1,8 @@
-import yaml
-
 from exceptions.http_base import BadRequestException
 from models.factories import phrase_factory
 from models.http import HTTPMIMETypes
-from models.lm import Job, Phrase, Status
+from models.lm import Job, Status
+from util.levenshtein.util import get_int_or_none
 
 from json import loads as parse_json
 from json.decoder import JSONDecodeError
@@ -11,7 +10,7 @@ from json.decoder import JSONDecodeError
 from xmltodict import parse as parse_xml
 from xml.parsers.expat import ExpatError as XMLDecoderError
 
-from yaml import load as parse_yaml
+from yaml import load as parse_yaml, SafeLoader
 from yaml.scanner import ScannerError as YAMLDecoderError
 
 _raw_text_error = 'the raw text to deserialize a job from must be a string.'
@@ -42,7 +41,11 @@ def build_from_raw_text(raw_text:str, content_type:HTTPMIMETypes = HTTPMIMETypes
   raise ValueError('can\'t deserialize a user from %s.' % (content_type,))
 
 def build_from_plain_text(raw_text:str) -> Job:
-  raise NotImplementedError()
+  default_job_id = None
+  phrase = phrase_factory.build_from_props(raw_text)
+  default_requested_distance = 8
+  
+  return Job(default_job_id, phrase, default_requested_distance)
 
 def build_from_json(raw_text:str) -> Job:
   if not isinstance(raw_text, str):
@@ -74,14 +77,14 @@ def build_from_yaml(raw_text: str) -> Job:
   
   props = dict()
   try:
-    props = parse_yaml(raw_text, Loader=yaml.SafeLoader)
+    props = parse_yaml(raw_text, Loader=SafeLoader)
   except YAMLDecoderError as e:
     raise BadRequestException(f'couldn\'t parse a job from this yaml:\n{raw_text}\n\nerror: {str(e)}')
   
   return build_from_props(props)
 
 def build_from_props(props:dict) -> Job:
-  job_id = _get_int_or_none(props, ['id', 'job_id'], 'an id')
+  job_id = get_int_or_none(props, ['id', 'job_id'], 'an id')
   
   phrase = None
   if 'phrase' in props:
@@ -91,25 +94,9 @@ def build_from_props(props:dict) -> Job:
   if 'status' in props:
     status = props['status']
   
-  requested_distance  = _get_int_or_none(props, ['requested_distance', 'distance'], 'a distance')
-  calculation_runtime = _get_int_or_none(props, ['calculation_runtime'], 'a runtime')
-  storage_runtime     = _get_int_or_none(props, ['storage_runtime'    ], 'a runtime')
-  total_runtime       = _get_int_or_none(props, ['total_runtime'      ], 'a runtime')
+  requested_distance  = get_int_or_none(props, ['requested_distance', 'distance'], 'a distance')
+  calculation_runtime = get_int_or_none(props, ['calculation_runtime'], 'a runtime')
+  storage_runtime     = get_int_or_none(props, ['storage_runtime'    ], 'a runtime')
+  total_runtime       = get_int_or_none(props, ['total_runtime'      ], 'a runtime')
   
   return Job(job_id, phrase, requested_distance, status, calculation_runtime, storage_runtime, total_runtime)
-
-def _get_int_or_none(props:dict, keys:list[str], name:str) -> int:
-  val = None
-  for key in keys:
-    if key in props:
-      val = props[key]
-      break
-  
-  if val is None:
-    return None
-  
-  val = props[key]
-  try:
-    return int(val)
-  except ValueError:
-    raise BadRequestException(f'{name} must be an integer. (found "{val}" instead.)')
