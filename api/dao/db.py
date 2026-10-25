@@ -256,12 +256,12 @@ def save_phrase(phrase:Phrase) -> Phrase:
       if word.id is None:
         word = save_word(word)
       
-      query += '\n  (%s, %s, %s)'
+      query += '\n  (%s, %s, %s),'
       args  += [new_phrase.id, word.id, idx]
       idx   += 1
     
-    query += ';'
-    args   = tuple(args)
+    query = f'{query[:-1]};'
+    args  = tuple(args)
     with get_cursor() as cursor:
       cursor.get_cursor().execute(query, args)
   
