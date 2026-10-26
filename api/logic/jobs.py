@@ -1,10 +1,20 @@
-from dao.db import save_job as save_db_job
+from dao.db import get_jobs as get_db_jobs, save_job as save_db_job
 from exceptions.http_base import BadRequestException
 from models.lm import Job, Status
-from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
-def get_jobs(page_info:PageInfo = default_page_info) -> list[Job]:
-  raise NotImplementedError()
+def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
+  grievances = []
+  
+  if status is not None and not isinstance(status, Status):
+    grievances.append('a status must be a Status.')
+  
+  if not isinstance(include_words, bool):
+    grievances.append('the "include words" flag must be a boolean.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
+  
+  return get_db_jobs(status, include_words)
 
 def post_job(job:Job) -> Job:
   grievances = []

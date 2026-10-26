@@ -29,7 +29,7 @@ class Phrase:
   def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, 'Phrase']):
     self.id = phrase_id
     self.words = words
-    self.full_phrase = ' '.join([(word.word + '!') for word in words])
+    self.full_phrase = ' '.join([word.word for word in words])
     self.max_calculated_distance = max_calculated_distance
     self.similar_phrases = similar_phrases
   
@@ -68,7 +68,7 @@ class Status(Enum):
   IN_PROGRESS = 1, 'completed'
   COMPLETED   = 2, 'in progress'
   ABANDONED   = 3, 'requested'
-statuses_by_value = {status.name.lower(): status for status in Status}
+statuses_by_id = {status.status_id: status for status in Status}
 
 class Job:
   def __init__(self, job_id:int, phrase:Phrase, requested_distance:int, status:Status = Status.REQUESTED, calculation_runtime:int = None, storage_runtime:int = None, total_runtime:int = None):
@@ -79,3 +79,9 @@ class Job:
     self.calculation_runtime = calculation_runtime
     self.storage_runtime = storage_runtime
     self.total_runtime = total_runtime
+  
+  def __repr__(self) -> str:
+    return f'Job({str(self)})'
+  
+  def __str__(self) -> str:
+    return f'{self.id}. {self.phrase.full_phrase} ({self.phrase.id}) to edit distance {self.requested_distance}'

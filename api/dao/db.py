@@ -1,5 +1,5 @@
 from dao.mysql_utils import get_cursor
-from models.lm import Phrase, Word, Job
+from models.lm import Phrase, Word, Job, Status, statuses_by_id
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_word_by_content(word:str) -> Word:
@@ -144,41 +144,58 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   if phrase_id is None:
     return None
   
-  phrases, phrase_ct = get_phrases(phrase_id)
+  phrases, phrase_ct = get_phrases(phrase_id=phrase_id, include_words=False, page_info=PageInfo(1, None))
   
   if phrase_ct == 0:
     return None
   
   if phrase_ct == 1:
-    phrase = phrases[0]
+    phrase = Phrase(phrases[0].id, words, phrases[0].max_calculated_distance, phrases[0].similar_phrases)
     return phrase
   
   raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
 
-def get_phrases(phrase_id:int = None, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   if page_info is None:
     page_info = default_page_info
   
+  grievances = []
+  
+  if phrase_id is not None and not isinstance(phrase_id, int):
+    grievances.append('a phrase id must be an integer.')
+  
+  if not isinstance(include_words, bool):
+    grievances.append('the "include words" flag must be a boolean.')
+  
   if not isinstance(page_info, PageInfo):
-    raise TypeError('page info must be a PageInfo.')
+    grievances.append('page info must be a PageInfo.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
   
   args = []
   
-  select_clause = 'SELECT\n' \
-                  '  p.id AS phrase_id,\n' \
-                  '  max_calculated_distance,\n' \
-                  '  w.id AS word_id,\n' \
-                  '  w.word AS word'
-  from_clause   = 'FROM phrases AS p\n' \
-                  '  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
-                  '    INNER JOIN words AS w ON w.id = p_w.word_id'
-  where_clause  = ''
+  select_clause    = 'SELECT\n' \
+                     '  p.id AS phrase_id,\n' \
+                     '  p.max_calculated_distance AS max_calculated_distance'
+  if include_words:
+    select_clause += ',\n  w.id AS word_id,\n' \
+                        '  w.word AS word'
+  
+  from_clause      = 'FROM phrases AS p'
+  if include_words:
+    from_clause   += '\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
+                       '    INNER JOIN words AS w ON w.id = p_w.word_id'
+  
+  where_clause     = ''
   if phrase_id is not None:
-    where_clause = 'WHERE p.id = %s'
+    where_clause   = 'WHERE p.id = %s'
     args.append(phrase_id)
   
-  order_clause  = 'ORDER BY p.id ASC, p_w.idx ASC'
-  limit_clause  = str(page_info)
+  order_clause     = 'ORDER BY p.id ASC'
+  if include_words:
+    order_clause  += ', p_w.idx ASC'
+  limit_clause     = str(page_info)
   
   clauses = [select_clause, from_clause]
   
@@ -202,16 +219,12 @@ def get_phrases(phrase_id:int = None, page_info:PageInfo = default_page_info) ->
       
       phrase_id = dbp['phrase_id']
       if phrase is None or phrase_id != phrase.id:
-        if phrase is not None:
-          phrases.append(phrase)
-        
         phrase = Phrase(phrase_id, list(), dbp['max_calculated_distance'], None)
+        phrases.append(phrase)
       
-      phrase.words.append(Word(dbp['word_id'], dbp['word']))
-      phrase.full_phrase = '%s%s%s' % (phrase.full_phrase, ' ' if len(phrase.full_phrase) > 0 else '', dbp['word'])
-    
-    if phrase is not None:
-      phrases.append(phrase)
+      if include_words:
+        phrase.words.append(Word(dbp['word_id'], dbp['word']))
+        phrase.full_phrase = '%s%s%s' % (phrase.full_phrase, ' ' if len(phrase.full_phrase) > 0 else '', dbp['word'])
   
   select_clause = 'SELECT p.id AS phrase_id'
   
@@ -235,35 +248,16 @@ def save_phrase(phrase:Phrase) -> Phrase:
   if not isinstance(phrase, Phrase):
     raise TypeError('a phrase must be a Phrase.')
   
+  new_phrase = None
   if phrase.id is None:
     if phrase.words is None:
       raise ValueError('a new phrase must have at least one word.')
     
     new_phrase = get_phrase_by_words(phrase.words)
-    if new_phrase is not None:
-      return new_phrase
-    
-    new_phrase = _insert_phrase(phrase)
+    if new_phrase is None:
+      new_phrase = _insert_phrase(phrase)
   else:
     new_phrase = _update_phrase(phrase)
-  
-  if phrase.words is not None:
-    query = 'INSERT INTO phrases_words (phrase_id, word_id, idx)\nVALUES'
-    args  = []
-    
-    idx = 0
-    for word in phrase.words:
-      if word.id is None:
-        word = save_word(word)
-      
-      query += '\n  (%s, %s, %s),'
-      args  += [new_phrase.id, word.id, idx]
-      idx   += 1
-    
-    query = f'{query[:-1]};'
-    args  = tuple(args)
-    with get_cursor() as cursor:
-      cursor.get_cursor().execute(query, args)
   
   return new_phrase
 
@@ -279,6 +273,23 @@ def _insert_phrase(phrase:Phrase) -> Phrase:
     phrase_id = cursor.get_cursor().fetchone()['id']
     result = Phrase(phrase_id, phrase.words, None, None)
   
+  query = 'INSERT INTO phrases_words (phrase_id, word_id, idx)\nVALUES'
+  args = []
+  
+  idx = 0
+  for word in phrase.words:
+    if word.id is None:
+      word = save_word(word)
+    
+    query += '\n  (%s, %s, %s),'
+    args += [result.id, word.id, idx]
+    idx += 1
+  
+  query = f'{query[:-1]};'
+  args = tuple(args)
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+  
   return result
 
 def _update_phrase(phrase:Phrase) -> Phrase:
@@ -291,6 +302,52 @@ def _update_phrase(phrase:Phrase) -> Phrase:
     cursor.get_cursor().execute(query, args)
   
   return Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+
+def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
+  grievances = []
+  
+  if status is not None and not isinstance(status, Status):
+    grievances.append('a status must be a Status.')
+  
+  if not isinstance(include_words, bool):
+    grievances.append('the "include words" flag must be a boolean.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
+  
+  args = []
+  
+  select_clause   = 'SELECT\n' \
+                    '  j.id AS job_id,\n' \
+                    '  j.requested_distance AS requested_distance,\n' \
+                    '  j.phrase_id AS phrase_id,\n' \
+                    '  j.status_id AS status_id,\n' \
+                    '  j.calculation_runtime AS calculation_runtime,\n' \
+                    '  j.storage_runtime AS storage_runtime,\n' \
+                    '  j.total_runtime AS total_runtime'
+  from_clause     = 'FROM jobs AS j'
+  order_by_clause = 'ORDER BY j.status_id ASC, j.requested_distance ASC'
+  
+  clauses = [select_clause, from_clause]
+  if status is not None:
+    where_clause = 'WHERE j.status_id = %s'
+    clauses.append(where_clause)
+    args.append(status.status_id)
+  
+  clauses.append(order_by_clause)
+  
+  query  = '%s;' % ('\n'.join(clauses), )
+  args   = tuple(args)
+  result = []
+  with get_cursor() as cursor:
+    ct = cursor.get_cursor().execute(query, args)
+    for i in range(ct):
+      db_job = cursor.get_cursor().fetchone()
+      phrase = get_phrases(phrase_id=db_job['phrase_id'], include_words=include_words, page_info=PageInfo(1, None))[0][0]
+      job = Job(db_job['job_id'], phrase, db_job['requested_distance'], statuses_by_id[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
+      result.append(job)
+  
+  return result
 
 def save_job(job:Job) -> Job:
   if not isinstance(job, Job):
