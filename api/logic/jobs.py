@@ -16,7 +16,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   
   return get_db_jobs(status, include_words)
 
-def post_job(job:Job) -> Job:
+def save_job(job:Job) -> Job:
   grievances = []
   
   if job.id is None:

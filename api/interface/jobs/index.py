@@ -1,4 +1,4 @@
-from logic.jobs import get_jobs, post_job
+from logic.jobs import get_jobs, save_job
 from models.factories import job_factory
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response, HTTPHeaders
 from util.infrastructure.response_list_modifiers import PageInfo
@@ -35,7 +35,7 @@ def _post(environment:dict, headers:dict, path_params:dict, query_params:dict, b
   content_type = headers.get(HTTPHeaders.CONTENT_TYPE)
   
   job = job_factory.build_from_raw_text(body, content_type=content_type)
-  job = post_job(job)
+  job = save_job(job)
   
   return Response(job, HTTPStatusCodes.HTTP200)
 
