@@ -3,7 +3,8 @@ from time import sleep
 
 from cli_interface.calculations import get_phrases_from_phrase
 from logic.jobs import get_jobs, save_job
-from models.lm import Job, Status
+from logic.phrases import save_phrase
+from models.lm import Job, Phrase, Status
 
 def recurse() -> None:
   while True:
@@ -37,15 +38,17 @@ def process_job(job:Job) -> None:
   results = get_phrases_from_phrase(source_phrase.full_phrase)
   
   end_calc_time = time.time()
-  job.calculation_runtime = end_calc_time - start_time
+  job.calculation_runtime = int((end_calc_time - start_time)*1000)
   
-  # TO DO: store results
+  job.phrase.similar_phrases = results
+  job.phrase.max_calculated_distance = job.requested_distance
+  save_phrase(phrase=Phrase(job.phrase.id, None, job.phrase.max_calculated_distance, job.phrase.similar_phrases))
   
   end_storage_time = time.time()
-  job.storage_runtime = end_storage_time - end_calc_time
-  job.total_runtime = end_storage_time - start_time
+  job.storage_runtime = int((end_storage_time - end_calc_time)*1000)
+  job.total_runtime = int((end_storage_time - start_time)*1000)
   job.status = Status.COMPLETED
-  save_job(job)
+  save_job(Job(job.id, None, None, job.status, job.calculation_runtime, job.storage_runtime, job.total_runtime))
 
 if __name__ == '__main__':
   recurse()
