@@ -1,4 +1,4 @@
-from dao.mysql_utils import get_cursor
+from dao.mysql_utils import get_cursor, MySQLUser
 from models.lm import Phrase, Word, Job, Status, statuses_by_id
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
@@ -214,17 +214,24 @@ def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:Page
   with get_cursor() as cursor:
     ct = cursor.get_cursor().execute(query, args)
     phrase = None
+    words  = []
     for i in range(ct):
       dbp = cursor.get_cursor().fetchone()
       
       phrase_id = dbp['phrase_id']
       if phrase is None or phrase_id != phrase.id:
+        if include_words and phrase is not None:
+          phrase.words = tuple(words)
+        
         phrase = Phrase(phrase_id, list(), dbp['max_calculated_distance'], None)
         phrases.append(phrase)
       
       if include_words:
-        phrase.words.append(Word(dbp['word_id'], dbp['word']))
+        words.append(Word(dbp['word_id'], dbp['word']))
         phrase.full_phrase = '%s%s%s' % (phrase.full_phrase, ' ' if len(phrase.full_phrase) > 0 else '', dbp['word'])
+  
+  if include_words:
+    phrases[-1].words = tuple(words)
   
   select_clause = 'SELECT p.id AS phrase_id'
   
@@ -244,7 +251,7 @@ def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:Page
   
   return phrases, phrase_ct
 
-def save_phrase(phrase:Phrase) -> Phrase:
+def save_phrase(phrase:Phrase, distances_ignore_spaces:bool = False) -> Phrase:
   if not isinstance(phrase, Phrase):
     raise TypeError('a phrase must be a Phrase.')
   
@@ -257,7 +264,7 @@ def save_phrase(phrase:Phrase) -> Phrase:
     if new_phrase is None:
       new_phrase = _insert_phrase(phrase)
   else:
-    new_phrase = _update_phrase(phrase)
+    new_phrase = _update_phrase(phrase, distances_ignore_spaces)
   
   return new_phrase
 
@@ -292,16 +299,54 @@ def _insert_phrase(phrase:Phrase) -> Phrase:
   
   return result
 
-def _update_phrase(phrase:Phrase) -> Phrase:
-  if phrase.max_calculated_distance is None:
-    return Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
+  result_phrase = Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+  
+  if phrase.max_calculated_distance is None or phrase.similar_phrases is None:
+    return result_phrase
+  
+  old_phrase = get_phrases(phrase_id=phrase.id, include_words=False, page_info=PageInfo(1, None))[0][0]
+  new_max_calculated_distance = None
+  if old_phrase.max_calculated_distance is None:
+    new_max_calculated_distance = phrase.max_calculated_distance
+  elif phrase.max_calculated_distance is None:
+    new_max_calculated_distance = old_phrase.max_calculated_distance
+  else:
+    max(phrase.max_calculated_distance, old_phrase.max_calculated_distance)
+  
+  if new_max_calculated_distance is None or new_max_calculated_distance <= old_phrase.max_calculated_distance:
+    return result_phrase
   
   query = 'UPDATE phrases SET max_calculated_distance = %s WHERE phrase_id = %s;'
-  args = (phrase.max_calculated_distance, phrase.id)
+  args = (new_max_calculated_distance, phrase.id)
   with get_cursor() as cursor:
     cursor.get_cursor().execute(query, args)
   
-  return Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+  query = 'DELETE FROM distances WHERE source_phrase_id = %s OR target_phrase_id = %s;'
+  args = (phrase.id, phrase.id)
+  with get_cursor(MySQLUser.USER_ADMIN) as cursor:
+    cursor.get_cursor().execute(query, args)
+  
+  fields = []
+  args = []
+  for distance in phrase.similar_phrases:
+    for target_phrase in phrase.similar_phrases[distance]:
+      fields.append('(%s, %s, %s)')
+      args.extend([phrase.id, target_phrase.id, distance])
+      fields.append('(%s, %s, %s)')
+      args.extend([target_phrase.id, phrase.id, distance])
+  
+  if len(fields) == 0:
+    return result_phrase
+  
+  fields = ',\n  '.join(fields)
+  query = f'INSERT INTO distances (source_id, target_id, distance)\nVALUES\n  {fields};'
+  args = tuple(args)
+  
+  with get_cursor(MySQLUser.USER_ADMIN) as cursor:
+    cursor.get_cursor().execute(query, args)
+  
+  return result_phrase
 
 def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   grievances = []
@@ -408,14 +453,14 @@ def _update_job(job:Job) -> Job:
   if len(fields) == 0:
     raise ValueError('only status and runtime can be updated, and at least one must be updated.')
   
-  fields = '\n  '.join(f'{field} = %s' for field in fields)
+  fields = ',\n  '.join(f'{field} = %s' for field in fields)
   query = 'UPDATE jobs\n' \
           'SET\n' \
-          f'  {fields}\n' \
-          'WHERE job_id = %s;'
+         f'  {fields}\n' \
+          'WHERE id = %s;'
   args = tuple(args)
   
-  with get_cursor() as cursor:
+  with get_cursor(MySQLUser.USER_ADMIN) as cursor:
     cursor.get_cursor().execute(query, args)
   
   return Job(job.id, job.phrase, job.requested_distance, job.status, job.calculation_runtime, job.storage_runtime, job.total_runtime)

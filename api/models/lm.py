@@ -26,9 +26,9 @@ class Word:
     return f'{self.id}. {self.word}'
 
 class Phrase:
-  def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, 'Phrase']):
+  def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, set['Phrase']]):
     self.id = phrase_id
-    self.words = words
+    self.words = None if words is None else tuple(words)
     self.full_phrase = None if words is None else ' '.join([word.word for word in words])
     self.max_calculated_distance = max_calculated_distance
     self.similar_phrases = similar_phrases

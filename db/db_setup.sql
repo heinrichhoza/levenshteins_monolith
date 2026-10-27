@@ -60,7 +60,6 @@ GRANT SELECT ON levenshteins_monolith.phrases_words TO 'leven_calculator'@'%';
 
 CREATE TABLE distances
 (
-  id MEDIUMINT UNSIGNED NOT NULL PRIMARY KEY auto_increment,
   source_phrase_id MEDIUMINT UNSIGNED NOT NULL,
   FOREIGN KEY (source_phrase_id)
     REFERENCES phrases(id)
@@ -80,6 +79,7 @@ CREATE TABLE distances
 GRANT SELECT ON levenshteins_monolith.distances TO 'levenshtein'@'%';
 GRANT INSERT ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
 GRANT SELECT ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
+GRANT DELETE ON levenshteins_monolith.distances TO 'leven_calculator'@'%';
 
 CREATE TABLE statuses
 (
@@ -106,6 +106,7 @@ CREATE TABLE jobs
     ON UPDATE CASCADE
     ON DELETE CASCADE,
   requested_distance TINYINT DEFAULT NULL,
+  ignore_spaces BOOLEAN NOT NULL DEFAULT FALSE,
   calculation_runtime BIGINT DEFAULT NULL,
   storage_runtime BIGINT DEFAULT NULL,
   total_runtime BIGINT DEFAULT NULL

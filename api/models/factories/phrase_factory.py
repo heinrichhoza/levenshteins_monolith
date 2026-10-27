@@ -13,7 +13,7 @@ def build_from_props(props:[dict, str]) -> Phrase:
     phrase = get_phrase_by_words(words)
     
     if phrase is None:
-      return Phrase(None, words, 0, dict())
+      return Phrase(None, words, None, None)
     
     return phrase
   

@@ -1,5 +1,4 @@
-from logic.words import get_words
-from util.infrastructure.response_list_modifiers import PageInfo
+from cli_interface.cache import WORD_TOKENS
 
 # from english_words import get_english_words_set
 # from wordfreq import iter_wordlist
@@ -25,8 +24,6 @@ from util.infrastructure.response_list_modifiers import PageInfo
 # CANDIDATE_WORDS = {word for word in CANDIDATE_WORDS if is_alpha_word(word)}
 # INFLECTED_WORDS = {word for word in CANDIDATE_WORDS if word not in CURATED_WORDS and is_regular_inflection(word, CURATED_WORDS)}
 
-ENGLISH_WORDS = set(get_words(word_part=None, include_unmatchable_words=False, page_info=PageInfo(1, None))) # CURATED_WORDS | INFLECTED_WORDS
-
 class TrieNode:
   def __init__(self):
     self.children = {}
@@ -43,7 +40,7 @@ def build_trie(words):
   
   return root
 
-TRIE_ROOT = build_trie(ENGLISH_WORDS)
+TRIE_ROOT = build_trie(WORD_TOKENS)
 
 def levenshtein_distance(a:str, b:str) -> int:
   previous_row = list(range(len(b) + 1))

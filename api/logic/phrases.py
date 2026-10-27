@@ -8,10 +8,13 @@ def get_phrase_by_id(phrase_id:int) -> Phrase:
   if phrase_ct == 0:
     return None
   
-  if phrase_ct == 1:
-    return phrases[0]
+  if phrase_ct > 1:
+    raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
   
-  raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
+  result = phrases[0]
+  
+  
+  return result
 
 def get_phrase_by_words(word_list:list, create_if_not_exists:bool = False) -> Phrase:
   content = []
@@ -30,7 +33,7 @@ def get_phrase_by_words(word_list:list, create_if_not_exists:bool = False) -> Ph
   result = get_db_phrase_by_words(content)
   
   if create_if_not_exists and result is None:
-    result = save_phrase(Phrase(None, result, 0, dict()))
+    result = save_phrase(Phrase(None, result, None, None))
   
   return result
 
