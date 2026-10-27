@@ -52,7 +52,6 @@ def save_phrase(phrase:Phrase) -> Phrase:
       grievances.append('a phrase must have at least one word.')
     
     save_me.max_calculated_distance = 0
-    save_me.similar_phrases = None
   else:
     save_me.words = None
   
