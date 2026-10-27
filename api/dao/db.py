@@ -117,7 +117,7 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
     if word.id is None:
       word = get_word_by_content(word.word)
       if word is None:
-        raise ValueError('can only find a phrase by words using words with IDs.')
+        return None
       
       id_filled_words.append(word)
     
