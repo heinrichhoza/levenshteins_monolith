@@ -25,6 +25,27 @@ class Word:
   def __str__(self):
     return f'{self.id}. {self.word}'
 
+class PhrasesAtDistance:
+  def __init__(self, distance:int, phrases:set['Phrase'], total_count:int) -> None:
+    self.distance = distance
+    self.phrases = phrases
+    self.total_count = total_count
+  
+  def __eq__(self, other) -> bool:
+    return isinstance(other, PhrasesAtDistance) \
+      and self.distance == other.distance \
+      and self.phrases == other.phrases \
+      and self.total_count == other.total_count
+  
+  def __ne__(self, other) -> bool:
+    return not self == other
+  
+  def __hash__(self) -> int:
+    return hash((self.distance, self.phrases, self.total_count))
+  
+  def len(self) -> int:
+    return len(self.phrases)
+
 class Phrase:
   def __init__(self, phrase_id:int, words:list[Word], max_calculated_distance:int, similar_phrases:dict[int, set['Phrase']]):
     self.id = phrase_id

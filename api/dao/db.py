@@ -280,7 +280,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
         words.append(Word(dbp['word_id'], dbp['word']))
         target_phrase.full_phrase = '%s%s%s' % (target_phrase.full_phrase, ' ' if len(target_phrase.full_phrase) > 0 else '', dbp['word'])
   
-  if include_words:
+  if include_words and len(phrases) > 0:
     phrases[-1].words = tuple(words)
   
   select_clause = 'SELECT p.id AS phrase_id'
@@ -383,6 +383,8 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
 
 def update_distances(phrase:Phrase) -> Phrase:
   result_phrase = Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+  if phrase.similar_phrases is None:
+    return result_phrase
   
   query = 'DELETE FROM distances WHERE source_phrase_id = %s;'
   args = (phrase.id, phrase.id)
