@@ -1,3 +1,4 @@
+from exceptions.http_base import BadRequestException
 from logic.words import get_words
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from util.infrastructure.response_list_modifiers import PageInfo
@@ -25,7 +26,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
     grievances.append(page_size_error)
   
   if len(grievances) > 0:
-    raise BaseException('\n'.join(grievances))
+    raise BadRequestException('\n'.join(grievances))
   
   page_info = PageInfo(page_number, page_size)
   

@@ -1,5 +1,5 @@
 from cli_interface.cache import WORDS_BY_TOKEN, PHRASES_BY_FULL_PHRASE
-from cli_interface.calculations import get_phrases_from_phrase
+from logic.calculations import get_phrases_from_phrase
 from dao.db import save_word
 from logic.jobs import get_jobs, save_job
 from logic.phrases import save_phrase

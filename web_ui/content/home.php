@@ -1,0 +1,1 @@
+    this is an instance of <a href="https://github.com/heinrichhoza/levenshteins_monolith">Levenshtein's monolith</a>, which is meant to find all phrases that are similar to a given phrase. in this context, a target phrase is "similar" to a source phrase for a given positive integer N if the edit distance from the source phrase to the target phrase is less than or equal to N.

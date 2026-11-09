@@ -1,8 +1,8 @@
 from dao.db import get_phrase_by_words as get_db_phrase_by_words, get_word_by_content, get_phrases as get_db_phrases, save_phrase as save_phrase_to_db
-from models.lm import Phrase, Word
+from models.lm import Phrase, Word, PhrasesAtDistance
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
-def get_phrase_by_id(phrase_id:int) -> Phrase:
+def get_phrase_by_id(phrase_id:int, max_similar_phrases_per_distance:int = None) -> Phrase:
   phrases, phrase_ct = get_db_phrases(phrase_id=phrase_id, include_words=True, page_info=PageInfo(1, None))
   
   if phrase_ct == 0:
@@ -13,6 +13,20 @@ def get_phrase_by_id(phrase_id:int) -> Phrase:
   
   result = phrases[0]
   
+  if max_similar_phrases_per_distance == 0:
+    return result
+  
+  similar_phrases = dict()
+  similar_phrases[0] = PhrasesAtDistance(0, {result}, 1)
+  result.similar_phrases = similar_phrases
+  
+  if result.max_calculated_distance == 0:
+    return result
+  
+  for distance in range(1, result.max_calculated_distance):
+    target_phrases, target_phrase_ct = get_db_phrases(target_phrase=None, calculated_only=False, source_phrase=result, target_distance=distance, page_info=PageInfo(1, max_similar_phrases_per_distance))
+    
+    similar_phrases[distance] = PhrasesAtDistance(distance, set(target_phrases), target_phrase_ct)
   
   return result
 

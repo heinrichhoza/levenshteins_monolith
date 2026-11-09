@@ -1,0 +1,28 @@
+body
+{
+  background-color: #000000;
+  color: #FFFFFF;
+  font-family: Courier New, Arial, Times New Roman;
+}
+
+a
+{
+  color: #AAFFFF;
+  text-decoration: underline;
+}
+
+a:hover
+{
+  text-decoration: underline overline;
+}
+
+a:visited
+{
+  color: #FFAAFF;
+}
+
+#left_nav
+{
+  float: left;
+  overflow: hidden;
+}
