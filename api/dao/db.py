@@ -169,7 +169,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   :type include_words: bool
   :param page_info: what page of results to get; see the PageInfo constructor for details on how to build this.
   :type page_info: PageInfo
-  :return: returns a list of Phrase(s) that match the criteria specified by the parameters.
+  :return: a (possibly empty) list of Phrase(s) that match the criteria specified by the parameters.
   """
   
   target_phrase_id = None
