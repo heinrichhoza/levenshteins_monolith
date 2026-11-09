@@ -155,14 +155,51 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   
   raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
 
-def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True, source_phrase:[Phrase, int] = None, target_distance:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+  """
+  :param [Phrase, int] target_phrase: the phrase to search for; if None, this method will return all phrases that meet the other search criteria.
+  :type target_phrase: [Phrase, int] if target_phrase is a Phrase, this function will return the phrase with its id.
+  :param calculated_only: if True, this function will only return phrases with a max_calculated_distance that's greater than 0.  if source_phrase is set, it's most useful to set this to False.
+  :type calculated_only: bool
+  :param source_phrase: if this isn't None, the function will only return phrases whose distances from this phrase have been calculated.
+  :type source_phrase: [Phrase, int] if source_phrase is a Phrase, this function will use its id.
+  :param target_distance: if this and source_phrase aren't None, the function will only return phrases whose distances from the source_phrase are target_distance.
+  :type target_distance: int
+  :param include_words: if true, The function will populate the resulting phrases' word lists; otherwise, the word lists will be
+  :type include_words: bool
+  :param page_info: what page of results to get; see the PageInfo constructor for details on how to build this.
+  :type page_info: PageInfo
+  :return: returns a list of Phrase(s) that match the criteria specified by the parameters.
+  """
+  
+  target_phrase_id = None
+  if isinstance(target_phrase, int):
+    target_phrase_id = target_phrase
+  elif isinstance(target_phrase, Phrase):
+    target_phrase_id = target_phrase.id
+  
+  source_phrase_id = None
+  if isinstance(source_phrase, int):
+    source_phrase_id = source_phrase
+  elif isinstance(source_phrase, Phrase):
+    source_phrase_id = source_phrase.id
+  
   if page_info is None:
     page_info = default_page_info
   
   grievances = []
   
-  if phrase_id is not None and not isinstance(phrase_id, int):
+  if target_phrase_id is not None and not isinstance(target_phrase_id, int):
     grievances.append('a phrase id must be an integer.')
+  
+  if not isinstance(calculated_only, bool):
+    grievances.append('the "calculated only" flag must be a boolean.')
+  
+  if source_phrase_id is not None and not isinstance(source_phrase_id, int):
+    grievances.append('a source phrase must be None (don\'t filter), an integer (a phrase id) or a Phrase.')
+  
+  if target_distance is not None and not isinstance(target_distance, int):
+    grievances.append('the target distance must be None or an integer.')
   
   if not isinstance(include_words, bool):
     grievances.append('the "include words" flag must be a boolean.')
@@ -180,17 +217,30 @@ def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:Page
                      '  p.max_calculated_distance AS max_calculated_distance'
   if include_words:
     select_clause += ',\n  w.id AS word_id,\n' \
-                        '  w.word AS word'
+                     '  w.word AS word'
   
   from_clause      = 'FROM phrases AS p'
   if include_words:
     from_clause   += '\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
                        '    INNER JOIN words AS w ON w.id = p_w.word_id'
+  if source_phrase_id is not None:
+    from_clause += '\n  INNER JOIN distances AS d ON target_phrase_id = p.id'
   
-  where_clause     = ''
-  if phrase_id is not None:
-    where_clause   = 'WHERE p.id = %s'
-    args.append(phrase_id)
+  where_predicates = []
+  if target_phrase_id is not None:
+    where_predicates.append('p.id = %s')
+    args.append(target_phrase_id)
+  
+  if calculated_only:
+    where_predicates.append('p.max_calculated_distance > 0')
+  
+  if source_phrase_id is not None and target_distance is not None:
+      where_predicates.append('d.distance = %s')
+      args.append(target_distance)
+  
+  where_clause = ''
+  if len(where_predicates) > 0:
+    where_clause = 'WHERE\n  %s' % ('\n  '.join(where_predicates), )
   
   order_clause     = 'ORDER BY p.id ASC'
   if include_words:
@@ -213,22 +263,22 @@ def get_phrases(phrase_id:int = None, include_words:bool = False, page_info:Page
   
   with get_cursor() as cursor:
     ct = cursor.get_cursor().execute(query, args)
-    phrase = None
+    target_phrase = None
     words  = []
     for i in range(ct):
       dbp = cursor.get_cursor().fetchone()
       
-      phrase_id = dbp['phrase_id']
-      if phrase is None or phrase_id != phrase.id:
-        if include_words and phrase is not None:
-          phrase.words = tuple(words)
+      target_phrase_id = dbp['phrase_id']
+      if target_phrase is None or target_phrase_id != target_phrase.id:
+        if include_words and target_phrase is not None:
+          target_phrase.words = tuple(words)
         
-        phrase = Phrase(phrase_id, list(), dbp['max_calculated_distance'], None)
-        phrases.append(phrase)
+        target_phrase = Phrase(target_phrase_id, list(), dbp['max_calculated_distance'], None)
+        phrases.append(target_phrase)
       
       if include_words:
         words.append(Word(dbp['word_id'], dbp['word']))
-        phrase.full_phrase = '%s%s%s' % (phrase.full_phrase, ' ' if len(phrase.full_phrase) > 0 else '', dbp['word'])
+        target_phrase.full_phrase = '%s%s%s' % (target_phrase.full_phrase, ' ' if len(target_phrase.full_phrase) > 0 else '', dbp['word'])
   
   if include_words:
     phrases[-1].words = tuple(words)
@@ -269,8 +319,12 @@ def save_phrase(phrase:Phrase, distances_ignore_spaces:bool = False) -> Phrase:
   return new_phrase
 
 def _insert_phrase(phrase:Phrase) -> Phrase:
-  query = 'INSERT INTO phrases (max_calculated_distance)\nVALUES (0);'
-  args  = tuple()
+  query = 'INSERT INTO phrases (max_calculated_distance)\nVALUES (%s);'
+  
+  max_calculated_distance = 0
+  if phrase.similar_phrases is not None and len(phrase.similar_phrases.keys()) > 0:
+    max_calculated_distance = phrase.max_calculated_distance
+  args = (max_calculated_distance, )
   
   result = None
   with get_cursor() as cursor:
@@ -278,7 +332,7 @@ def _insert_phrase(phrase:Phrase) -> Phrase:
     query = 'SELECT LAST_INSERT_ID() AS id;'
     cursor.get_cursor().execute(query, args)
     phrase_id = cursor.get_cursor().fetchone()['id']
-    result = Phrase(phrase_id, phrase.words, None, None)
+    result = Phrase(phrase_id, phrase.words, max_calculated_distance, phrase.similar_phrases)
   
   query = 'INSERT INTO phrases_words (phrase_id, word_id, idx)\nVALUES'
   args = []
@@ -297,7 +351,10 @@ def _insert_phrase(phrase:Phrase) -> Phrase:
   with get_cursor() as cursor:
     cursor.get_cursor().execute(query, args)
   
-  return result
+  if max_calculated_distance == 0:
+    return result
+  
+  return update_distances(result)
 
 def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   result_phrase = Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
@@ -322,7 +379,12 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   with get_cursor() as cursor:
     cursor.get_cursor().execute(query, args)
   
-  query = 'DELETE FROM distances WHERE source_phrase_id = %s OR target_phrase_id = %s;'
+  return update_distances(phrase)
+
+def update_distances(phrase:Phrase) -> Phrase:
+  result_phrase = Phrase(phrase.id, phrase.words, phrase.max_calculated_distance, phrase.similar_phrases)
+  
+  query = 'DELETE FROM distances WHERE source_phrase_id = %s;'
   args = (phrase.id, phrase.id)
   with get_cursor(MySQLUser.USER_ADMIN) as cursor:
     cursor.get_cursor().execute(query, args)
@@ -333,8 +395,6 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
     for target_phrase in phrase.similar_phrases[distance]:
       fields.append('(%s, %s, %s)')
       args.extend([phrase.id, target_phrase.id, distance])
-      fields.append('(%s, %s, %s)')
-      args.extend([target_phrase.id, phrase.id, distance])
   
   if len(fields) == 0:
     return result_phrase
