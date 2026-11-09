@@ -3,7 +3,7 @@ from models.lm import Phrase, Word, PhrasesAtDistance
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_phrase_by_id(phrase_id:int, max_similar_phrases_per_distance:int = None) -> Phrase:
-  phrases, phrase_ct = get_db_phrases(phrase_id=phrase_id, include_words=True, page_info=PageInfo(1, None))
+  phrases, phrase_ct = get_db_phrases(target_phrase=phrase_id, include_words=True, page_info=PageInfo(1, None))
   
   if phrase_ct == 0:
     return None
@@ -23,8 +23,8 @@ def get_phrase_by_id(phrase_id:int, max_similar_phrases_per_distance:int = None)
   if result.max_calculated_distance == 0:
     return result
   
-  for distance in range(1, result.max_calculated_distance):
-    target_phrases, target_phrase_ct = get_db_phrases(target_phrase=None, calculated_only=False, source_phrase=result, target_distance=distance, page_info=PageInfo(1, max_similar_phrases_per_distance))
+  for distance in range(1, result.max_calculated_distance + 1):
+    target_phrases, target_phrase_ct = get_db_phrases(target_phrase=None, calculated_only=False, source_phrase=result, source_distance=distance, page_info=PageInfo(1, max_similar_phrases_per_distance))
     
     similar_phrases[distance] = PhrasesAtDistance(distance, set(target_phrases), target_phrase_ct)
   
@@ -51,14 +51,14 @@ def get_phrase_by_words(word_list:list, create_if_not_exists:bool = False) -> Ph
   
   return result
 
-def get_phrases(page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   if page_info is None:
     page_info = default_page_info
   
   if not isinstance(page_info, PageInfo):
     raise TypeError('page info must be of type PageInfo.')
   
-  return get_db_phrases(phrase_id=None, include_words=True, page_info=page_info)
+  return get_db_phrases(target_phrase=None, source_phrase=source_phrase, source_distance=source_distance, include_words=True, page_info=page_info)
 
 def save_phrase(phrase:Phrase) -> Phrase:
   grievances = []
