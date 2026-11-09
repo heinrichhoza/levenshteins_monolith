@@ -144,7 +144,7 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   if phrase_id is None:
     return None
   
-  phrases, phrase_ct = get_phrases(phrase_id=phrase_id, include_words=False, page_info=PageInfo(1, None))
+  phrases, phrase_ct = get_phrases(target_phrase=phrase_id, include_words=False, page_info=PageInfo(1, None))
   
   if phrase_ct == 0:
     return None
@@ -155,7 +155,7 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   
   raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
 
-def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True, source_phrase:[Phrase, int] = None, target_distance:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True, source_phrase:[Phrase, int] = None, source_distance:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   """
   :param [Phrase, int] target_phrase: the phrase to search for; if None, this method will return all phrases that meet the other search criteria.
   :type target_phrase: [Phrase, int] if target_phrase is a Phrase, this function will return the phrase with its id.
@@ -163,8 +163,8 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   :type calculated_only: bool
   :param source_phrase: if this isn't None, the function will only return phrases whose distances from this phrase have been calculated.
   :type source_phrase: [Phrase, int] if source_phrase is a Phrase, this function will use its id.
-  :param target_distance: if this and source_phrase aren't None, the function will only return phrases whose distances from the source_phrase are target_distance.
-  :type target_distance: int
+  :param source_distance: if this and source_phrase aren't None, the function will only return phrases whose distances from the source_phrase are target_distance.
+  :type source_distance: int
   :param include_words: if true, The function will populate the resulting phrases' word lists; otherwise, the word lists will be
   :type include_words: bool
   :param page_info: what page of results to get; see the PageInfo constructor for details on how to build this.
@@ -198,7 +198,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   if source_phrase_id is not None and not isinstance(source_phrase_id, int):
     grievances.append('a source phrase must be None (don\'t filter), an integer (a phrase id) or a Phrase.')
   
-  if target_distance is not None and not isinstance(target_distance, int):
+  if source_distance is not None and not isinstance(source_distance, int):
     grievances.append('the target distance must be None or an integer.')
   
   if not isinstance(include_words, bool):
@@ -234,9 +234,9 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   if calculated_only:
     where_predicates.append('p.max_calculated_distance > 0')
   
-  if source_phrase_id is not None and target_distance is not None:
+  if source_phrase_id is not None and source_distance is not None:
       where_predicates.append('d.distance = %s')
-      args.append(target_distance)
+      args.append(source_distance)
   
   where_clause = ''
   if len(where_predicates) > 0:
@@ -362,7 +362,7 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   if phrase.max_calculated_distance is None or phrase.similar_phrases is None:
     return result_phrase
   
-  old_phrase = get_phrases(phrase_id=phrase.id, include_words=False, page_info=PageInfo(1, None))[0][0]
+  old_phrase = get_phrases(target_phrase=phrase.id, include_words=False, page_info=PageInfo(1, None))[0][0]
   new_max_calculated_distance = None
   if old_phrase.max_calculated_distance is None:
     new_max_calculated_distance = phrase.max_calculated_distance
@@ -450,7 +450,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
     ct = cursor.get_cursor().execute(query, args)
     for i in range(ct):
       db_job = cursor.get_cursor().fetchone()
-      phrase = get_phrases(phrase_id=db_job['phrase_id'], include_words=include_words, page_info=PageInfo(1, None))[0][0]
+      phrase = get_phrases(target_phrase=db_job['phrase_id'], include_words=include_words, page_info=PageInfo(1, None))[0][0]
       job = Job(db_job['job_id'], phrase, db_job['requested_distance'], statuses_by_id[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
       result.append(job)
   
