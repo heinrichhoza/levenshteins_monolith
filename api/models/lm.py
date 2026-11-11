@@ -26,7 +26,7 @@ class Word:
     return f'{self.id}. {self.word}'
 
 class PhrasesAtDistance:
-  def __init__(self, distance:int, phrases:set['Phrase'], total_count:int) -> None:
+  def __init__(self, distance:int, phrases:list['Phrase'], total_count:int) -> None:
     self.distance = distance
     self.phrases = phrases
     self.total_count = total_count
@@ -41,7 +41,7 @@ class PhrasesAtDistance:
     return not self == other
   
   def __hash__(self) -> int:
-    return hash((self.distance, self.phrases, self.total_count))
+    return hash((self.distance, tuple(self.phrases), self.total_count))
   
   def len(self) -> int:
     return len(self.phrases)
