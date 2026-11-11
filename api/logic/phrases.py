@@ -17,7 +17,7 @@ def get_phrase_by_id(phrase_id:int, max_similar_phrases_per_distance:int = None)
     return result
   
   similar_phrases = dict()
-  similar_phrases[0] = PhrasesAtDistance(0, [result], 1)
+  similar_phrases[0] = PhrasesAtDistance(0, (result, ), 1)
   result.similar_phrases = similar_phrases
   
   if result.max_calculated_distance == 0:
@@ -26,7 +26,7 @@ def get_phrase_by_id(phrase_id:int, max_similar_phrases_per_distance:int = None)
   for distance in range(1, result.max_calculated_distance + 1):
     target_phrases, target_phrase_ct = get_db_phrases(target_phrase=None, calculated_only=False, source_phrase=result, source_distance=distance, page_info=PageInfo(1, max_similar_phrases_per_distance))
     
-    similar_phrases[distance] = PhrasesAtDistance(distance, target_phrases, target_phrase_ct)
+    similar_phrases[distance] = PhrasesAtDistance(distance, tuple(target_phrases), target_phrase_ct)
   
   return result
 
