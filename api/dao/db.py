@@ -1,5 +1,5 @@
 from dao.mysql_utils import get_cursor, MySQLUser
-from models.lm import Phrase, Word, Job, Status, statuses_by_id
+from models.lm import Phrase, Word, Job, Status, STATUS_LOOKUP
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_word_by_content(word:str) -> Word:
@@ -144,7 +144,7 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   if phrase_id is None:
     return None
   
-  phrases, phrase_ct = get_phrases(target_phrase=phrase_id, include_words=False, page_info=PageInfo(1, None))
+  phrases, phrase_ct = get_phrases(target_phrase=phrase_id, calculated_only=False, include_words=False, page_info=PageInfo(1, None))
   
   if phrase_ct == 0:
     return None
@@ -240,7 +240,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   
   where_clause = ''
   if len(where_predicates) > 0:
-    where_clause = 'WHERE\n  %s' % ('\n  '.join(where_predicates), )
+    where_clause = 'WHERE\n  %s' % ('\n  AND '.join(where_predicates), )
   
   order_clause     = 'ORDER BY p.id ASC'
   if include_words:
@@ -330,6 +330,7 @@ def _insert_phrase(phrase:Phrase) -> Phrase:
   with get_cursor() as cursor:
     cursor.get_cursor().execute(query, args)
     query = 'SELECT LAST_INSERT_ID() AS id;'
+    args = tuple()
     cursor.get_cursor().execute(query, args)
     phrase_id = cursor.get_cursor().fetchone()['id']
     result = Phrase(phrase_id, phrase.words, max_calculated_distance, phrase.similar_phrases)
@@ -451,7 +452,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
     for i in range(ct):
       db_job = cursor.get_cursor().fetchone()
       phrase = get_phrases(target_phrase=db_job['phrase_id'], include_words=include_words, page_info=PageInfo(1, None))[0][0]
-      job = Job(db_job['job_id'], phrase, db_job['requested_distance'], statuses_by_id[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
+      job = Job(db_job['job_id'], phrase, db_job['requested_distance'], STATUS_LOOKUP[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
       result.append(job)
   
   return result

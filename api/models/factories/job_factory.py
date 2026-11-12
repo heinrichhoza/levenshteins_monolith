@@ -88,7 +88,8 @@ def build_from_props(props:dict) -> Job:
   
   phrase = None
   if 'phrase' in props:
-    phrase = phrase_factory.build_from_props(props['phrase'])
+    raw_phrase = props['phrase']
+    phrase = phrase_factory.build_from_props(raw_phrase)
   
   status = Status.REQUESTED
   if 'status' in props:

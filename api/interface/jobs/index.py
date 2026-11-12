@@ -1,26 +1,22 @@
+from exceptions.http_base import BadRequestException
 from logic.jobs import get_jobs, save_job
 from models.factories import job_factory
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response, HTTPHeaders
-from util.infrastructure.response_list_modifiers import PageInfo
+from util.infrastructure.logger import get_logger
+from util.levenshtein.jobs import GetJobsQueryParams
 from util.levenshtein.util import PaginationQueryParams
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
   grievances = []
   
-  page_number, page_number_error = PaginationQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
-  if page_number_error is not None:
-    grievances.append(page_number_error)
-  
-  page_size, page_size_error = PaginationQueryParams.PAGE_SIZE.get_value(query_params, return_error_message=True)
-  if page_size_error is not None:
-    grievances.append(page_size_error)
+  status, status_error = GetJobsQueryParams.STATUS.get_value(query_params, return_error_message=True)
+  if status_error is not None:
+    grievances.append(status_error)
   
   if len(grievances) > 0:
-    raise BaseException('\n'.join(grievances))
+    raise BadRequestException('\n'.join(grievances))
   
-  page_info = PageInfo(page_number, page_size)
-  
-  jobs = get_jobs(page_info)
+  jobs = get_jobs(status=status, include_words=True)
   return Response(jobs, HTTPStatusCodes.HTTP200)
 
 get = EndpointData \
@@ -34,7 +30,11 @@ get = EndpointData \
 def _post(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
   content_type = headers.get(HTTPHeaders.CONTENT_TYPE)
   
-  job = job_factory.build_from_raw_text(body, content_type=content_type)
+  if isinstance(body, bytes):
+    body = body.decode('utf-8')
+  
+  raw_body = str(body)
+  job = job_factory.build_from_raw_text(raw_body, content_type=content_type)
   job = save_job(job)
   
   return Response(job, HTTPStatusCodes.HTTP200)

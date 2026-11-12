@@ -89,7 +89,7 @@ class Status(Enum):
   IN_PROGRESS = 1, 'completed'
   COMPLETED   = 2, 'in progress'
   ABANDONED   = 3, 'requested'
-statuses_by_id = {status.status_id: status for status in Status}
+STATUS_LOOKUP = {status.status_id: status for status in Status} | {status.status_name: status for status in Status}
 
 class Job:
   def __init__(self, job_id:int, phrase:Phrase, requested_distance:int, status:Status = Status.REQUESTED, calculation_runtime:int = None, storage_runtime:int = None, total_runtime:int = None):
