@@ -1,4 +1,3 @@
-from exceptions.http_base import BadRequestException
 from models.http import FormParams
 from models.lm import Status, STATUS_LOOKUP
 

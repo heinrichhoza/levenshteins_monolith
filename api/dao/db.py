@@ -96,6 +96,28 @@ def save_word(word:Word) -> Word:
   
   return result
 
+def get_phrase_by_id(phrase_id:int, include_words:bool = True) -> Phrase:
+  grievances = []
+  
+  if not isinstance(phrase_id, int):
+    grievances.append('a phrase id must be an integer.')
+  
+  if not isinstance(include_words, bool):
+    grievances.append('the "include words" flag must be a boolean.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
+  
+  phrases, phrase_ct = get_phrases(target_phrase=phrase_id, calculated_only=False,source_phrase=None, source_distance=None, include_words=include_words, page_info=PageInfo(page_number=1, page_size=None))
+  
+  if phrase_ct == 0:
+    return None
+  
+  if phrase_ct > 1:
+    raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
+  
+  return phrases[0]
+
 def get_phrase_by_words(words:list[Word]) -> Phrase:
   if not isinstance(words, (tuple, list)):
     raise TypeError('words must be a list or tuple of Words.')
@@ -145,16 +167,13 @@ def get_phrase_by_words(words:list[Word]) -> Phrase:
   if phrase_id is None:
     return None
   
-  phrases, phrase_ct = get_phrases(target_phrase=phrase_id, calculated_only=False, include_words=False, page_info=PageInfo(1, None))
+  phrase = get_phrase_by_id(phrase_id=phrase_id, include_words=False)
   
-  if phrase_ct == 0:
+  if phrase is None:
     return None
   
-  if phrase_ct == 1:
-    phrase = Phrase(phrases[0].id, words, phrases[0].max_calculated_distance, phrases[0].similar_phrases)
-    return phrase
-  
-  raise ValueError(f'found {phrase_ct} phrases with id {phrase_id}.')
+  phrase = Phrase(phrase.id, words, phrase.max_calculated_distance, phrase.similar_phrases)
+  return phrase
 
 def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True, source_phrase:[Phrase, int] = None, source_distance:int = None, include_words:bool = False, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   """
@@ -364,7 +383,7 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   if phrase.max_calculated_distance is None or phrase.similar_phrases is None:
     return result_phrase
   
-  old_phrase = get_phrases(target_phrase=phrase.id, include_words=False, page_info=PageInfo(1, None))[0][0]
+  old_phrase = get_phrase_by_id(phrase_id=phrase.id, include_words=False)
   new_max_calculated_distance = None
   if old_phrase.max_calculated_distance is None:
     new_max_calculated_distance = phrase.max_calculated_distance
@@ -435,7 +454,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
                     '  j.storage_runtime AS storage_runtime,\n' \
                     '  j.total_runtime AS total_runtime'
   from_clause     = 'FROM jobs AS j'
-  order_by_clause = 'ORDER BY j.status_id ASC, j.requested_distance ASC'
+  order_by_clause = 'ORDER BY j.requested_distance ASC, j.status_id ASC'
   
   clauses = [select_clause, from_clause]
   if status is not None:
@@ -452,7 +471,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
     ct = cursor.get_cursor().execute(query, args)
     for i in range(ct):
       db_job = cursor.get_cursor().fetchone()
-      phrase = get_phrases(target_phrase=db_job['phrase_id'], include_words=include_words, page_info=PageInfo(1, None))[0][0]
+      phrase = get_phrase_by_id(phrase_id=db_job['phrase_id'], include_words=True)
       job = Job(db_job['job_id'], phrase, db_job['requested_distance'], STATUS_LOOKUP[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
       result.append(job)
   

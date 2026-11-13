@@ -1,4 +1,4 @@
-from cli_interface.cache import WORDS_BY_TOKEN, PHRASES_BY_FULL_PHRASE
+from processor_interface.cache import WORDS_BY_TOKEN, PHRASES_BY_FULL_PHRASE
 from logic.calculations import get_phrases_from_phrase
 from dao.db import save_word
 from logic.jobs import get_jobs, save_job
