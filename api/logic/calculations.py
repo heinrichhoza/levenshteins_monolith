@@ -1,4 +1,4 @@
-from cli_interface.cache import WORD_TOKENS
+from processor_interface.cache import WORD_TOKENS
 
 # from english_words import get_english_words_set
 # from wordfreq import iter_wordlist

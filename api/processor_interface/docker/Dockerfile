@@ -35,7 +35,7 @@ RUN mkdir /web \
  && echo "" > /var/log/service/out.log \
  && chown -R webrunner:webrunner /var/log/service
 
-COPY api/cli_interface/docker/requirements.txt /web
+COPY api/processor_interface/docker/requirements.txt /web
 WORKDIR /web/api
 
 USER webrunner

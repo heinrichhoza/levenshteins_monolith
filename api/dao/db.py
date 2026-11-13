@@ -1,4 +1,5 @@
 from dao.mysql_utils import get_cursor, MySQLUser
+from exceptions.http_base import BadRequestException
 from models.lm import Phrase, Word, Job, Status, STATUS_LOOKUP
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
@@ -461,12 +462,14 @@ def save_job(job:Job) -> Job:
   if not isinstance(job, Job):
     raise TypeError('a job must be a Job.')
   
-  if job.phrase is not None:
-    new_phrase = get_phrase_by_words(job.phrase.words)
-    if new_phrase is None:
-      job.phrase = save_phrase(job.phrase)
-    else:
-      job.phrase = new_phrase
+  if job.phrase is None:
+    raise BadRequestException('a job must have a phrase.')
+  
+  new_phrase = get_phrase_by_words(job.phrase.words)
+  if new_phrase is None:
+    job.phrase = save_phrase(job.phrase)
+  else:
+    job.phrase = new_phrase
   
   if job.id is None:
     return _insert_job(job)
