@@ -390,7 +390,7 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   elif phrase.max_calculated_distance is None:
     new_max_calculated_distance = old_phrase.max_calculated_distance
   else:
-    max(phrase.max_calculated_distance, old_phrase.max_calculated_distance)
+    new_max_calculated_distance = max(phrase.max_calculated_distance, old_phrase.max_calculated_distance)
   
   if new_max_calculated_distance is None or new_max_calculated_distance <= old_phrase.max_calculated_distance:
     return result_phrase
