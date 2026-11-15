@@ -1,4 +1,5 @@
 from processor_interface.cache import WORD_TOKENS
+from util.infrastructure.logger import get_logger
 
 # from english_words import get_english_words_set
 # from wordfreq import iter_wordlist
@@ -88,6 +89,7 @@ def _search_phrases(target:str, max_distance:int, ignore_spaces:bool = True) -> 
       
       if distance <= max_distance:
         phrase = ' '.join(words_so_far + [''.join(word_chars)])
+        get_logger().debug(f'found "{phrase}" at distance {distance}.')
         result.setdefault(distance, set()).add(phrase)
       
       boundary_row = row if ignore_spaces else step(row, ' ')

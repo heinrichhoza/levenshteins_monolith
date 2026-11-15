@@ -8,6 +8,8 @@ from models.lm import Job, Phrase, Status, Word
 import time
 from time import sleep
 
+from util.infrastructure.logger import get_logger
+
 def recurse() -> None:
   while True:
     job = get_job()
@@ -32,10 +34,10 @@ def get_job() -> Job:
 
 def process_job(job:Job) -> None:
   job.status = Status.IN_PROGRESS
+  get_logger().debug(f'processing job {job.id}; getting phrases within edit distance {job.requested_distance} of "{job.phrase.full_phrase}".')
   save_job(job)
   
   start_time = time.time()
-  
   source_phrase = job.phrase
   calced_results = get_phrases_from_phrase(phrase=source_phrase.full_phrase, max_distance=job.requested_distance, ignore_spaces=False)
   
@@ -76,6 +78,8 @@ def process_job(job:Job) -> None:
   job.total_runtime = int((end_storage_time - start_time)*1000)
   job.status = Status.COMPLETED
   save_job(Job(job.id, None, None, job.status, job.calculation_runtime, job.storage_runtime, job.total_runtime))
+  
+  get_logger().debug(f'for job {job.id}, calculation runtime was {job.calculation_runtime}, storage runtime was {job.storage_runtime} and the total runtime was {job.total_runtime}.\n')
 
 if __name__ == '__main__':
   recurse()
