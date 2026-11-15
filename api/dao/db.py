@@ -454,7 +454,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
                     '  j.storage_runtime AS storage_runtime,\n' \
                     '  j.total_runtime AS total_runtime'
   from_clause     = 'FROM jobs AS j'
-  order_by_clause = 'ORDER BY j.requested_distance ASC, j.status_id ASC'
+  order_by_clause = 'ORDER BY j.status_id ASC, j.requested_distance ASC, j.id ASC'
   
   clauses = [select_clause, from_clause]
   if status is not None:
