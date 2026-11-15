@@ -85,10 +85,10 @@ class Status(Enum):
   def __str__(self) -> str:
     return self.status_name
   
-  REQUESTED   = 0, 'abandoned'
-  IN_PROGRESS = 1, 'completed'
-  COMPLETED   = 2, 'in progress'
-  ABANDONED   = 3, 'requested'
+  REQUESTED   = 0, 'requested'
+  IN_PROGRESS = 1, 'in progress'
+  COMPLETED   = 2, 'completed'
+  ABANDONED   = 3, 'abandoned'
 STATUS_LOOKUP = {status.status_id: status for status in Status} | {status.status_name: status for status in Status}
 
 class Job:
