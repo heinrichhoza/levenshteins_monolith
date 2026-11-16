@@ -1,6 +1,14 @@
 from dao.db import get_jobs as get_db_jobs, save_job as save_db_job
 from exceptions.http_base import BadRequestException
 from models.lm import Job, Status
+from util.infrastructure.response_list_modifiers import PageInfo
+
+def get_next_job() -> Job:
+  jobs = get_db_jobs(status=Status.REQUESTED, include_words=True, page_info=PageInfo(1, 1))
+  if len(jobs) == 0:
+    return None
+  
+  return jobs[0]
 
 def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   grievances = []

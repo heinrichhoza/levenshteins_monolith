@@ -3,7 +3,7 @@ import traceback
 from processor_interface.cache import WORDS_BY_TOKEN, PHRASES_BY_FULL_PHRASE
 from logic.calculations import get_phrases_from_phrase
 from dao.db import save_word
-from logic.jobs import get_jobs, save_job
+from logic.jobs import get_jobs, save_job, get_next_job
 from logic.phrases import save_phrase
 from models.lm import Job, Phrase, Status, Word
 
@@ -34,16 +34,11 @@ def recurse() -> None:
       break
 
 def get_job() -> Job:
-  job = None
+  job = get_next_job()
   
   while job is None:
-    jobs = get_jobs(status=Status.REQUESTED, include_words=True)
-    
-    if len(jobs) == 0:
-      sleep(30)
-    else:
-      job = jobs[0]
-      break
+    sleep(30)
+    job = get_next_job()
   
   return job
 

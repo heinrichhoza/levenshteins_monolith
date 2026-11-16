@@ -431,7 +431,10 @@ def update_distances(phrase:Phrase) -> Phrase:
   
   return result_phrase
 
-def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
+def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInfo = PageInfo(1, None)) -> list[Job]:
+  if page_info is None:
+    page_info = PageInfo(1, None)
+  
   grievances = []
   
   if status is not None and not isinstance(status, Status):
@@ -439,6 +442,9 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   
   if not isinstance(include_words, bool):
     grievances.append('the "include words" flag must be a boolean.')
+  
+  if not isinstance(page_info, PageInfo):
+    grievances.append('page_info must be a PageInfo.')
   
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
@@ -456,6 +462,8 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   from_clause     = 'FROM jobs AS j'
   order_by_clause = 'ORDER BY j.status_id ASC, j.requested_distance ASC, j.id ASC'
   
+  limit_clause = str(page_info)
+  
   clauses = [select_clause, from_clause]
   if status is not None:
     where_clause = 'WHERE j.status_id = %s'
@@ -463,6 +471,8 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
     args.append(status.status_id)
   
   clauses.append(order_by_clause)
+  if len(limit_clause) > 0:
+    clauses.append(limit_clause)
   
   query  = '%s;' % ('\n'.join(clauses), )
   args   = tuple(args)
