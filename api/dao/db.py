@@ -395,9 +395,9 @@ def _update_phrase(phrase:Phrase, distances_ignore_spaces:bool) -> Phrase:
   if new_max_calculated_distance is None or new_max_calculated_distance <= old_phrase.max_calculated_distance:
     return result_phrase
   
-  query = 'UPDATE phrases SET max_calculated_distance = %s WHERE phrase_id = %s;'
+  query = 'UPDATE phrases SET max_calculated_distance = %s WHERE id = %s;'
   args = (new_max_calculated_distance, phrase.id)
-  with get_cursor() as cursor:
+  with get_cursor(MySQLUser.USER_ADMIN) as cursor:
     cursor.get_cursor().execute(query, args)
   
   return update_distances(phrase)

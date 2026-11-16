@@ -37,6 +37,7 @@ GRANT INSERT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
 GRANT SELECT ON levenshteins_monolith.phrases TO 'levenshtein'@'%';
 GRANT INSERT ON levenshteins_monolith.phrases TO 'leven_calculator'@'%';
 GRANT SELECT ON levenshteins_monolith.phrases TO 'leven_calculator'@'%';
+GRANT UPDATE ON levenshteins_monolith.phrases TO 'leven_calculator'@'%';
 
 CREATE TABLE phrases_words
 (
