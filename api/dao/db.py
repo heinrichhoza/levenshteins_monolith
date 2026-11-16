@@ -408,7 +408,7 @@ def update_distances(phrase:Phrase) -> Phrase:
     return result_phrase
   
   query = 'DELETE FROM distances WHERE source_phrase_id = %s;'
-  args = (phrase.id, phrase.id)
+  args = (phrase.id, )
   with get_cursor(MySQLUser.USER_ADMIN) as cursor:
     cursor.get_cursor().execute(query, args)
   
