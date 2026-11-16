@@ -1,3 +1,5 @@
+import traceback
+
 from processor_interface.cache import WORDS_BY_TOKEN, PHRASES_BY_FULL_PHRASE
 from logic.calculations import get_phrases_from_phrase
 from dao.db import save_word
@@ -8,15 +10,28 @@ from models.lm import Job, Phrase, Status, Word
 import time
 from time import sleep
 
+from util.infrastructure.functions import get_type_name, format_exception_message_and_stack_trace
 from util.infrastructure.logger import get_logger
 
 def recurse() -> None:
   while True:
-    job = get_job()
+    job = None
+    try:
+      job = get_job()
+    except Exception as e:
+      get_logger().error(format_exception_message_and_stack_trace(e))
+      get_logger().error('quitting due to the above error.')
+      break
+    
     if job is None:
       break
     
-    process_job(job)
+    try:
+      process_job(job)
+    except Exception as e:
+      get_logger().error(format_exception_message_and_stack_trace(e))
+      get_logger().error('quitting due to the above error.')
+      break
 
 def get_job() -> Job:
   job = None
@@ -62,7 +77,6 @@ def process_job(job:Job) -> None:
     PHRASES_BY_FULL_PHRASE[target_phrase.full_phrase] = target_phrase
     
     return target_phrase
-  
   saved_results = dict()
   for distance in calced_results:
     saved_results[distance] = set()

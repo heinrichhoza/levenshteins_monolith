@@ -1,6 +1,18 @@
 from enum import Enum
 from unidecode import unidecode
 
+def format_exception_message_and_stack_trace(exception:Exception) -> str:
+  result = f'caught an exception of type {get_type_name(exception)}: {str(exception)}'
+  exception_traceback = exception.__traceback__
+  while exception_traceback is not None:
+    filename = str(exception_traceback.tb_frame.f_code.co_filename)
+    exception_line_number = str(exception_traceback.tb_lineno)
+    result += f'\n  --from file {filename}, line number {exception_line_number}'
+    
+    exception_traceback = exception_traceback.tb_next
+  
+  return result
+
 _char_replacements = \
 {
   '​': '',

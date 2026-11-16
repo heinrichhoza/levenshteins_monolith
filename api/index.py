@@ -23,7 +23,7 @@ from util.infrastructure.http_path import \
   get_and_validate_rel_path, \
   default_interface_dir, \
   path_tries
-from util.infrastructure.functions import get_type_name
+from util.infrastructure.functions import get_type_name, format_exception_message_and_stack_trace
 
 from inspect import signature
 from types import GeneratorType
@@ -201,18 +201,9 @@ def application(environment, start_response):
     if isinstance(obj, Response):
       response = obj
     else:
-      raise TypeError('got an invalid response type of %s.' % (type(obj), ))
+      raise TypeError(f'got an invalid response type of {get_type_name(obj)}.')
   except Exception as e:
-    message = 'caught a(n) %s: %s' % (get_type_name(e), str(e))
-    exception_traceback = e.__traceback__
-    while exception_traceback is not None:
-      filename = str(exception_traceback.tb_frame.f_code.co_filename)
-      exception_line_number = str(exception_traceback.tb_lineno)
-      message += '\n  --from file %s, line number %s' % (filename, exception_line_number)
-      
-      exception_traceback = exception_traceback.tb_next
-    
-    get_logger().debug(message)
+    get_logger().debug(format_exception_message_and_stack_trace(e))
     
     response = build_http_response_from_exception(e, headers[HTTPHeaders.ACCEPT])
     if headers[HTTPHeaders.ACCEPT] not in text_HTTPMIMETypes:
