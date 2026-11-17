@@ -318,8 +318,8 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
         
         full_phrase = dbp['full_phrase']
       
-      target_phrase = Phrase(phrase_id, words, dbp['max_calculated_distance'], None, full_phrase)
-      phrases.append(target_phrase)
+      phrase = Phrase(phrase_id, words, dbp['max_calculated_distance'], None, full_phrase)
+      phrases.append(phrase)
   
   select_clause   = 'SELECT p.id AS phrase_id'
   group_by_clause = 'GROUP BY phrase_id'
