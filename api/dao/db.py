@@ -248,7 +248,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
                      '  p.max_calculated_distance AS max_calculated_distance'
   if include_words:
     select_clause += ',\n  GROUP_CONCAT(w.word ORDER BY p_w.idx SEPARATOR " ") AS full_phrase,\n' \
-                        '  GROUP_CONCAT(CONCAT(w.id, " ", w.word) ORDER BY p_w.idx SEPARATOR " ") AS words_with_ids,\n'
+                        '  GROUP_CONCAT(CONCAT(w.id, " ", w.word) ORDER BY p_w.idx SEPARATOR " ") AS words_with_ids'
   
   from_clause      = 'FROM phrases AS p'
   if include_words:
@@ -277,7 +277,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   if len(where_predicates) > 0:
     where_clause = 'WHERE\n  %s' % ('\n  AND '.join(where_predicates), )
   
-  group_by_clause = 'GROUP_BY p.id'
+  group_by_clause = 'GROUP BY p.id'
   
   order_clause     = 'ORDER BY '
   if include_words:
