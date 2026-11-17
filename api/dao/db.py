@@ -440,7 +440,7 @@ def update_distances(phrase:Phrase) -> Phrase:
     return result_phrase
   
   fields = ',\n  '.join(fields)
-  query = f'INSERT INTO distances (source_id, target_id, distance)\nVALUES\n  {fields};'
+  query = f'INSERT INTO distances (source_phrase_id, target_phrase_id, distance)\nVALUES\n  {fields};'
   args = tuple(args)
   
   with get_cursor(MySQLUser.USER_ADMIN) as cursor:
