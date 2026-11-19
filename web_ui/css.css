@@ -2,6 +2,9 @@ body
 {
   background-color: #000000;
   color: #FFFFFF;
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
   font-family: Courier New, Arial, Times New Roman;
 }
 
@@ -23,6 +26,6 @@ a:visited
 
 #left_nav
 {
-  float: left;
-  overflow: hidden;
+  margin-right: 1em;
+  margin-bottom: 1em;
 }

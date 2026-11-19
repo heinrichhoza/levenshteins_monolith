@@ -1,4 +1,7 @@
 <?php
+header('Content-Type: text/html; charset=utf-8');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS');
 
 if (!isset($page))
 {
@@ -11,7 +14,7 @@ if (isset($title))
 }
 else
 {
-  $title = ''
+  $title = '';
 }
 
 ?>
@@ -23,12 +26,12 @@ else
     <link rel="stylesheet" type="text/css" href="css.css" />
   </head>
   <body>
-    <div class="leftnav">
-      <a href="index.php">home</a>
-      <a href="words.php">words</a>
-      <a href="phrases.php">phrases</a>
+    <div id="left_nav">
+      <a href="index.php">home</a><br />
+      <a href="words.php">words</a><br />
+      <a href="phrases.php">phrases</a><br />
     </div>
-    <div class="content">
+    <div id="content">
 <?php include("content/$page.php") ?>
     </div>
   </body>
