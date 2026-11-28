@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: text/html; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS, get, post, patch, put, delete, options');
 
 if (!isset($page))
 {
@@ -31,8 +31,11 @@ else
       <a href="words.php">words</a><br />
       <a href="phrases.php">phrases</a><br />
     </div>
-    <div id="content">
+    <div id="content_wrapper">
+      <div id="message"></div>
+      <div id="content">
 <?php include("content/$page.php") ?>
+      </div>
     </div>
   </body>
 </html>
