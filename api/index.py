@@ -34,7 +34,8 @@ bytes_encoding = 'UTF-8'
 _cors_headers = \
 {
   'Access-Control-Allow-Headers': 'access-control-allow-origin, accept, authorization, content-type, user-agent',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS'
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Origin':  '*'
 }
 
 def get_and_validate_request_method(environment:dict):

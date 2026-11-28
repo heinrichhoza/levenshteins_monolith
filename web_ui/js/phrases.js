@@ -1,5 +1,7 @@
-import { controls } from 'https://lorelid.net/js/controls.php';
 import { phrases as phrase_api } from './api.js';
+
+import { controls } from 'https://lorelid.net/js/controls.php';
+import { util } from 'https://lorelid.net/js/util.php';
 
 const content = document.getElementById('content');
 const cancel_link_click = (event) =>
@@ -10,11 +12,14 @@ const cancel_link_click = (event) =>
 
 const load_phrases_callback = (status_code, raw_body, parsed_body) =>
 {
-  if (status_code < 200 || 300 <= status_code || !('phrases' in parsed_body))
+  if (util.get_error_message(status_code, raw_body, parsed_body) !== null)
   {
-    content.appendChild(document.createTextNode('status code: ' + status_code));
-    content.appendChild(document.createElement('br'));
-    content.appendChild(document.createTextNode('phrase error: ' + raw_body));
+    return;
+  }
+  
+  if (parsed_body === null || (typeof parsed_body) !== 'object' || !('phrases' in parsed_body))
+  {
+    util.message.set('phrase error (' + status_code + '): ' + raw_body + '\n\nparsed:\n' + parsed_body, true);
     return;
   }
   
@@ -43,62 +48,6 @@ export const phrases =
 {
   load_page: (event) =>
   {
-    // phrase_api.get(null, 1, 100, load_phrases_callback);
-    const phrases =
-    {
-      phrases:
-      [
-        {
-          id: 18513,
-          words:
-          [
-            {
-              id: 270824,
-              word: 'longstrider'
-            }
-          ],
-          full_phrase: 'longstrider',
-          max_calculated_distance: 2
-        },
-        {
-          id: 18526,
-          words:
-          [
-            {
-              id: 137438,
-              word: 'misty'
-            },
-            {
-              id: 219314,
-              word: 'step'
-            }
-          ],
-          full_phrase: 'misty+step',
-          max_calculated_distance: 2
-        },
-        {
-          id: 18517,
-          words:
-          [
-            {
-              id: 162372,
-              word: 'pass'
-            },
-            {
-              id: 267421,
-              word: 'without'
-            },
-            {
-              id: 237568,
-              word: 'trace'
-            }
-          ],
-          full_phrase: 'pass+without+trace',
-          max_calculated_distance: 2
-        }
-      ],
-      total_count: 29
-    };
-    load_phrases_callback(200, '', phrases);
+    phrase_api.get(null, 1, 100, load_phrases_callback);
   }
 };

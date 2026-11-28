@@ -1,6 +1,7 @@
 import { ajax_loader } from 'https://lorelid.net/js/ajax.php';
+import { util } from 'https://lorelid.net/js/util.php';
 
-const ajax = ajax_loader.load_module('https', 'repercussivegaming.center', 10081);
+const ajax = ajax_loader.load_module('https', 'repercussivegaming.center', 10444);
 
 export const jobs = (() =>
 {
@@ -15,40 +16,44 @@ export const jobs = (() =>
       2: 'completed',
       3: 'abandoned'
     },
-    get: function(status_id, callback)
+    get: (() =>
     {
-      page_number = 1;
-      page_size = 'all';
+      const page_number = 1;
+      const page_size   = 'all';
       
-      if (isNaN(status_id))
-      {
-        status_id = null;
-      }
-      else
-      {
-        status_id = parseInt(status_id);
-      }
+      const headers = { 'Accept': 'application/json' };
+      const body    = '';
       
-      const headers = {};
-      const query_params = (() =>
+      return function(status_id, callback)
       {
-        let result = 
+        if (util.validators.is_a_number(status_id))
         {
-          page_number: page_number,
-          page_size: page_size
-        };
-        
-        if (status_id !== null)
+          status_id = util.value_parsers.parse_int(status_id);
+        }
+        else
         {
-          result.status_id = status_id;
+          status_id = null;
         }
         
-        return result;
-      })();
-      const body = '';
-      
-      ajax.send_request(ajax.allowed_request_methods.GET, base_path, headers, query_params, body, callback, true);
-    }
+        const query_params = (() =>
+        {
+          let result =
+          {
+            page_number: page_number,
+            page_size: page_size
+          };
+          
+          if (status_id !== null)
+          {
+            result.status_id = status_id;
+          }
+          
+          return result;
+        })();
+        
+        ajax.send_request(ajax.allowed_request_methods.GET, base_path, headers, query_params, body, callback, true);
+      };
+    })()
   };
   
   return result;
@@ -62,31 +67,31 @@ export const phrases = (() =>
   {
     get: function(filter_word_id, page_number, page_size, callback)
     {
-      if (isNaN(filter_word_id))
+      if (util.validators.is_a_number(filter_word_id))
+      {
+        filter_word_id = util.value_parsers.parse_int(filter_word_id);
+      }
+      else
       {
         filter_word_id = null;
       }
-      else
-      {
-        filter_word_id = parseInt(filter_word_id);
-      }
       
-      if (isNaN(page_number))
+      if (util.validators.is_a_number(page_number))
+      {
+        page_number = util.value_parsers.parse_int(page_number);
+      }
+      else
       {
         page_number = 1;
       }
-      else
-      {
-        page_size = parseInt(page_size);
-      }
       
-      if (isNaN(page_size))
+      if (util.validators.is_a_number(page_size))
+      {
+        page_size = util.value_parsers.parse_int(page_size);
+      }
+      else
       {
         page_size = 'all';
-      }
-      else
-      {
-        page_size = parseInt(page_size);
       }
       
       const headers = {};
@@ -123,13 +128,13 @@ export const words = (() =>
   {
     get: function(word_id, word_part, page_number, page_size, callback)
     {
-      if (isNaN(word_id))
+      if (util.validators.is_a_number(word_id))
       {
-        word_id = null;
+        word_id = util.value_parsers.parse_int(word_id);
       }
       else
       {
-        word_id = parseInt(word_id);
+        word_id = null;
       }
       
       if (word_part === undefined)
@@ -142,22 +147,22 @@ export const words = (() =>
         word_part = '' + word_part;
       }
       
-      if (isNaN(page_number))
+      if (util.validators.is_a_number(page_number))
+      {
+        page_number = util.value_parsers.parse_int(page_number);
+      }
+      else
       {
         page_number = 1;
       }
-      else
-      {
-        page_number = parseInt(page_number);
-      }
       
-      if (isNaN(page_size))
+      if (util.validators.is_a_number(page_size))
+      {
+        page_size = util.value_parsers.parse_int(page_size);
+      }
+      else
       {
         page_size = 100;
-      }
-      else
-      {
-        page_size = parseInt(page_size);
       }
       
       const headers = {};
@@ -191,7 +196,7 @@ export const words = (() =>
   // this would happen each time a page is loaded or refreshed and would probly take too long, given that there are ~270k words in the database.
   // const cache_words = (status_code, raw_body, parsed_body) =>
   // {
-  //   if (status_code < 200 || 300 <= status_code || !('phrases' in parsed_body))
+  //   if (status_code < 200 || 300 <= status_code || !('words' in parsed_body))
   //   {
   //     content.appendChild(document.createTextNode('status code: ' + status_code));
   //     content.appendChild(document.createElement('br'));
