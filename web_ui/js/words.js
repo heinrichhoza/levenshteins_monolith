@@ -1,5 +1,6 @@
-import { util } from 'https://lorelid.net/js/util.php';
 import { words as word_api } from './api.js';
+
+import { util } from 'https://lorelid.net/js/util.php';
 
 const content = document.getElementById('content');
 const page_size = 100;
@@ -16,7 +17,7 @@ const get_page_number = () =>
 {
   const page_number = parseInt(util.url.query_params.get('page_number'));
   
-  if (isNaN(page_number) || page_number < 1)
+  if (!util.validators.is_a_number(page_number) || page_number < 1)
   {
     return 1;
   }
@@ -42,22 +43,22 @@ const create_page_navigation = (page_number, total_count) =>
   
   if (page_number > 1)
   {
-    navigation.appendChild(create_page_link('&lt;&lt;', page_number - 1));
+    navigation.appendChild(create_page_link('<<', page_number - 1));
   }
   else
   {
-    navigation.appendChild(document.createTextNode('&lt;&lt;'));
+    navigation.appendChild(document.createTextNode('<<'));
   }
   
   navigation.appendChild(document.createTextNode(' page ' + page_number + ' of ' + page_count + ' '));
   
   if (page_number < page_count)
   {
-    navigation.appendChild(create_page_link('&gt;&gt;', page_number + 1));
+    navigation.appendChild(create_page_link('>>', page_number + 1));
   }
   else
   {
-    navigation.appendChild(document.createTextNode('&gt;&gt;'));
+    navigation.appendChild(document.createTextNode('>>'));
   }
   
   navigation.appendChild(document.createTextNode(' ]'));
