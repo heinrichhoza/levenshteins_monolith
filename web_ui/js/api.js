@@ -61,12 +61,23 @@ export const jobs = (() =>
 
 export const phrases = (() =>
 {
-  const base_path = '/phrases';
+  const base_path     = '/phrases';
+  const empty_headers = {};
+  const empty_body    = '';
   
   const result =
   {
-    get: function(filter_word_id, page_number, page_size, callback)
+    get: function(phrase_id, filter_word_id, page_number, page_size, callback)
     {
+      if (util.validators.is_a_number(phrase_id))
+      {
+        phrase_id = util.value_parsers.parse_int(phrase_id);
+      }
+      else
+      {
+        phrase_id = null;
+      }
+      
       if (util.validators.is_a_number(filter_word_id))
       {
         filter_word_id = util.value_parsers.parse_int(filter_word_id);
@@ -94,7 +105,6 @@ export const phrases = (() =>
         page_size = 'all';
       }
       
-      const headers = {};
       const query_params = (() =>
       {
         let result = 
@@ -103,6 +113,11 @@ export const phrases = (() =>
           page_size: page_size
         };
         
+        if (phrase_id !== null)
+        {
+          result.phrase_id = phrase_id;
+        }
+        
         if (filter_word_id !== null)
         {
           result.filter_word = filter_word_id;
@@ -110,9 +125,67 @@ export const phrases = (() =>
         
         return result;
       })();
-      const body = '';
       
-      ajax.send_request(ajax.allowed_request_methods.GET, base_path, headers, query_params, body, callback, true);
+      ajax.send_request(ajax.allowed_request_methods.GET, base_path, empty_headers, query_params, empty_body, callback, true);
+    },
+    
+    get_similar_phrases: function(source_phrase_id, distance, filter_word_id, page_number, page_size, callback)
+    {
+      if (util.validators.is_a_number(source_phrase_id))
+      {
+        source_phrase_id = util.value_parsers.parse_int(source_phrase_id);
+      }
+      else
+      {
+        throw new Error('a phrase id must be a number.');
+      }
+      
+      if (util.validators.is_a_number(distance))
+      {
+        distance = util.value_parsers.parse_int(distance);
+      }
+      else
+      {
+        throw new Error('an edit distance must be a number.');
+      }
+      
+      if (util.validators.is_a_number(page_number))
+      {
+        page_number = util.value_parsers.parse_int(page_number);
+      }
+      else
+      {
+        page_number = 1;
+      }
+      
+      if (util.validators.is_a_number(page_size))
+      {
+        page_size = util.value_parsers.parse_int(page_size);
+      }
+      else
+      {
+        page_size = 100;
+      }
+      
+      const rel_path = base_path + '/' + source_phrase_id + '/to_distance/' + distance;
+      const query_params = (() =>
+      {
+        const result =
+        {
+          let result = 
+          {
+            page_number: page_number,
+            page_size: page_size
+          };
+          
+          if (filter_word_id !== null)
+          {
+            result.filter_word_id = filter_word_id;
+          }
+        }
+      })();
+      
+      ajax.send_request(ajax.allowed_request_methods.GET, rel_path, empty_headers, query_params, empty_body, callback, true);
     }
   };
   
