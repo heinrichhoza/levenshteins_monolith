@@ -37,7 +37,7 @@ export const jobs = (() =>
         
         const query_params = (() =>
         {
-          let result =
+          const result =
           {
             page_number: page_number,
             page_size: page_size
@@ -107,7 +107,7 @@ export const phrases = (() =>
       
       const query_params = (() =>
       {
-        let result = 
+        const result = 
         {
           page_number: page_number,
           page_size: page_size
@@ -172,17 +172,16 @@ export const phrases = (() =>
       {
         const result =
         {
-          let result = 
-          {
-            page_number: page_number,
-            page_size: page_size
-          };
-          
-          if (filter_word_id !== null)
-          {
-            result.filter_word_id = filter_word_id;
-          }
+          page_number: page_number,
+          page_size: page_size
+        };
+        
+        if (filter_word_id !== null)
+        {
+          result.filter_word_id = filter_word_id;
         }
+        
+        return result;
       })();
       
       ajax.send_request(ajax.allowed_request_methods.GET, rel_path, empty_headers, query_params, empty_body, callback, true);
