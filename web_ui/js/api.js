@@ -53,7 +53,29 @@ export const jobs = (() =>
         
         ajax.send_request(ajax.allowed_request_methods.GET, base_path, headers, query_params, body, callback, true);
       };
-    })()
+    })(),
+    submit: function(phrase_text, callback)
+    {
+      phrase_text = ('' + phrase_text).toLowerCase();
+      for (let i = 0; i < phrase_text.length; ++i)
+      {
+        const c = phrase_text.charAt(i);
+        
+        if (('a' <= c && c <= 'z') || c == ' ')
+        {
+          continue;
+        }
+        
+        util.message.set('a phrase can only contain letters and spaces.  (found "' + c + '".)';
+        return;
+      }
+      
+      const headers = {};
+      const query_params = {};
+      const body = '{"phrase": "' + phrase_text + '"}';
+      
+      ajax.send_request(ajax.allowed_request_methods.POST, base_path, headers, query_params, body, callback, true);
+    }
   };
   
   return result;
