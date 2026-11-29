@@ -48,6 +48,6 @@ export const phrases =
 {
   load_page: (event) =>
   {
-    phrase_api.get(null, 1, 100, load_phrases_callback);
+    phrase_api.get(null, null, 1, 100, load_phrases_callback);
   }
 };
