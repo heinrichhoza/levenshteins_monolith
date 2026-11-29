@@ -70,7 +70,7 @@ export const jobs = (() =>
         return;
       }
       
-      const headers = {};
+      const headers = {'Content-Type': 'application/json'};
       const query_params = {};
       const body = '{"phrase": "' + phrase_text + '"}';
       
