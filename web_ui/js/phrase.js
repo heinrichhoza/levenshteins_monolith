@@ -383,19 +383,23 @@ const load_phrase_callback = (phrase_id) =>
       return;
     }
     
-    if (!has_list(parsed_body, 'phrases'))
+    if (parsed_body === null || (typeof parsed_body) !== 'object')
     {
       util.message.set('phrase error: ' + raw_body, true);
       return;
     }
     
-    if (parsed_body['phrases'].length === 0)
+    // the api may return the phrase on its own (GET /phrases/{id}) or inside a list (GET /phrases).
+    const returned_phrases = (has_list(parsed_body, 'phrases') ? parsed_body['phrases'] : [ parsed_body ]);
+    
+    // only accept the phrase that was asked for, in case the api returns some other phrase.
+    const phrase = returned_phrases.find((listed_phrase) => listed_phrase.id === phrase_id);
+    
+    if (phrase === undefined)
     {
       util.message.set('no phrase has the id ' + phrase_id + '.', true);
       return;
     }
-    
-    const phrase = parsed_body['phrases'][0];
     
     const phrase_heading = document.createElement('h2');
     phrase_heading.innerHTML = get_display_text(phrase);
