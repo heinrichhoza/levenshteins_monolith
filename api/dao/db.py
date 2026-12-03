@@ -255,7 +255,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     from_clause   += '\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
                        '    INNER JOIN words AS w ON w.id = p_w.word_id'
   if source_phrase_id is not None:
-    from_clause += '\n  INNER JOIN distances AS d ON target_phrase_id = p.id'
+    from_clause += '\n  INNER JOIN distances AS d ON source_phrase_id = p.id'
   
   where_predicates = []
   if phrase_id is not None:
@@ -266,8 +266,10 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     where_predicates.append('p.max_calculated_distance > 0')
   
   if source_phrase_id is not None and source_distance is not None:
-      where_predicates.append('d.distance = %s')
-      args.append(source_distance)
+    where_predicates.append('p.id = %s')
+    args.append(source_phrase_id)
+    where_predicates.append('d.distance = %s')
+    args.append(source_distance)
   
   if filter_word_id is not None:
     where_predicates.append('p.id IN (SELECT DISTINCT p.id FROM phrases AS p INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id AND p_w.word_id = %s)')

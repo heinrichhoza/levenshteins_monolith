@@ -29,7 +29,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   if get_phrase_by_id(phrase_id, max_similar_phrases_per_distance=0) is None:
     raise NotFoundException(f'no phrase with id {phrase_id} exists.')
   
-  phrases, phrase_ct = get_phrases(source_phrase=phrase_id, source_distance=distance, page_info=page_info)
+  phrases, phrase_ct = get_phrases(source_phrase=phrase_id, source_distance=distance, calculated_only=False, page_info=page_info)
   return Response(PhrasesAtDistance(distance, phrases, phrase_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \

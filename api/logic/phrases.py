@@ -68,7 +68,7 @@ def get_phrase_by_words(word_list:list, create_if_not_exists:bool = False) -> Ph
   
   return result
 
-def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, include_words:bool = True, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, calculated_only:bool = True, include_words:bool = True, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
   if page_info is None:
     page_info = default_page_info
   
@@ -89,7 +89,7 @@ def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, 
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  return get_db_phrases(target_phrase=None, source_phrase=source_phrase, source_distance=source_distance, include_words=include_words, page_info=page_info)
+  return get_db_phrases(target_phrase=None, source_phrase=source_phrase, source_distance=source_distance, calculated_only=calculated_only, include_words=include_words, page_info=page_info)
 
 def save_phrase(phrase:Phrase) -> Phrase:
   grievances = []
