@@ -127,6 +127,17 @@ export const phrases = (() =>
         page_size = 'all';
       }
       
+      const rel_path = (() =>
+      {
+        let result = base_path;
+        
+        if (phrase_id !== null)
+        {
+          result += '/' + phrase_id;
+        }
+        
+        return result;
+      })();
       const query_params = (() =>
       {
         const result = 
@@ -134,11 +145,6 @@ export const phrases = (() =>
           page_number: page_number,
           page_size: page_size
         };
-        
-        if (phrase_id !== null)
-        {
-          result.phrase_id = phrase_id;
-        }
         
         if (filter_word_id !== null)
         {
