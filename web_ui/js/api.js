@@ -66,7 +66,7 @@ export const jobs = (() =>
           continue;
         }
         
-        util.message.set('a phrase can only contain letters and spaces.  (found "' + c + '".)';
+        util.message.set('a phrase can only contain letters and spaces.  (found "' + c + '".)');
         return;
       }
       

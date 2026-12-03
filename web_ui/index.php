@@ -30,6 +30,7 @@ else
       <a href="index.php">home</a><br />
       <a href="words.php">words</a><br />
       <a href="phrases.php">phrases</a><br />
+      <a href="jobs.php">jobs</a>
     </div>
     <div id="content_wrapper">
       <div id="message"></div>

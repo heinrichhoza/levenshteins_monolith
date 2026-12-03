@@ -28,13 +28,11 @@ const load_phrases_callback = (status_code, raw_body, parsed_body) =>
   
   for (let i in phrases)
   {
-    
-    
     const phrase = phrases[i];
     phrase.full_phrase = phrase.full_phrase.replaceAll('+', ' ');
     
     const phrase_anchor = document.createElement('a');
-    phrase_anchor.href = 'phrase.php?id=' + phrase.id;
+    phrase_anchor.href = 'phrase.php?phrase_id=' + phrase.id;
     
     const phrase_text_node = document.createTextNode(phrase.full_phrase);
     phrase_anchor.appendChild(phrase_text_node);
