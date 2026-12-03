@@ -251,12 +251,16 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
                         '  GROUP_CONCAT(CONCAT(w.id, " ", w.word) ORDER BY p_w.idx SEPARATOR " ") AS words_with_ids'
   
   from_clause      = 'FROM phrases AS p'
-  if include_words:
-    from_clause   += '\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
-                       '    INNER JOIN words AS w ON w.id = p_w.word_id'
-  if source_phrase_id is not None:
-    from_clause += '\n  INNER JOIN distances AS d ON source_phrase_id = p.id'
   
+  if source_phrase_id is not None:
+    from_clause += '\n  INNER JOIN distances AS d ON target_phrase_id = p.id'
+  
+  if include_words:
+    word_table = 'p.id'
+    if source_phrase_id is not None:
+      word_table = 'd.target_phrase_id'
+    from_clause   += f'\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = {word_table}\n' \
+                        '    INNER JOIN words AS w ON w.id = p_w.word_id'
   where_predicates = []
   if phrase_id is not None:
     where_predicates.append('p.id = %s')
@@ -266,7 +270,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     where_predicates.append('p.max_calculated_distance > 0')
   
   if source_phrase_id is not None and source_distance is not None:
-    where_predicates.append('p.id = %s')
+    where_predicates.append('d.source_phrase_id = %s')
     args.append(source_phrase_id)
     where_predicates.append('d.distance = %s')
     args.append(source_distance)
@@ -320,8 +324,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
         
         full_phrase = dbp['full_phrase']
       
-      phrase = Phrase(phrase_id, words, dbp['max_calculated_distance'], None, full_phrase)
-      phrases.append(phrase)
+      phrases.append(Phrase(phrase_id, words, dbp['max_calculated_distance'], None, full_phrase))
   
   select_clause   = 'SELECT p.id AS phrase_id'
   group_by_clause = 'GROUP BY phrase_id'
