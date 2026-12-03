@@ -435,6 +435,6 @@ export const phrase =
       load_filter_word_text();
     }
     
-    phrase_api.get(phrase_id, null, 1, 1, load_phrase_callback(phrase_id));
+    phrase_api.get(phrase_id, null, null, null, load_phrase_callback(phrase_id));
   }
 };

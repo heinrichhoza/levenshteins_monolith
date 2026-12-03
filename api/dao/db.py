@@ -48,7 +48,7 @@ def get_words(word_part:str = None, include_unmatchable_words:bool = False, page
     if not word_part.endswith('%'):
       word_part = f'{word_part}%'
     
-    where_clause += '\n  AND word_part LIKE %s'
+    where_clause += '\n  AND word LIKE %s'
     args.append(word_part)
   
   order_query = 'ORDER BY word'
