@@ -46,6 +46,8 @@ export const phrases =
 {
   load_page: (event) =>
   {
-    phrase_api.get(null, null, 1, 100, load_phrases_callback);
+    const filter_word_id = util.url.query_params.get('filter_word_id');
+    
+    phrase_api.get(null, filter_word_id, 1, 100, load_phrases_callback);
   }
 };

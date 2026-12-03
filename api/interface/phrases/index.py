@@ -1,6 +1,7 @@
 from logic.phrases import get_phrases
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from util.infrastructure.response_list_modifiers import PageInfo
+from util.levenshtein.phrases import GetPhraseQueryParams
 from util.levenshtein.util import PaginationQueryParams
 
 class Phrases:
@@ -10,6 +11,10 @@ class Phrases:
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
   grievances = []
+  
+  filter_word, filter_word_error = GetPhraseQueryParams.FILTER_WORD.get_value(query_params, return_error_message=True)
+  if filter_word_error is not None:
+    grievances.append(filter_word_error)
   
   page_number, page_number_error = PaginationQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
   if page_number_error is not None:
@@ -24,7 +29,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   
   page_info = PageInfo(page_number, page_size)
   
-  phrases, phrase_ct = get_phrases(page_info=page_info)
+  phrases, phrase_ct = get_phrases(filter_word=filter_word, page_info=page_info)
   return Response(Phrases(phrases, phrase_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \

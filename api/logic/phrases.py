@@ -68,7 +68,12 @@ def get_phrase_by_words(word_list:list, create_if_not_exists:bool = False) -> Ph
   
   return result
 
-def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, calculated_only:bool = True, include_words:bool = True, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, filter_word:[str, Word, int] = None, calculated_only:bool = True, include_words:bool = True, page_info:PageInfo = default_page_info) -> tuple[list[Phrase], int]:
+  if isinstance(filter_word, str):
+    filter_word = get_word_by_content(filter_word).id
+  elif isinstance(filter_word, Word):
+    filter_word = filter_word.id
+  
   if page_info is None:
     page_info = default_page_info
   
@@ -80,6 +85,9 @@ def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, 
   if source_distance is not None and (not isinstance(source_distance, int) or source_distance < 0):
     grievances.append('a source distance must be a non-negative integer.')
   
+  if filter_word is not None and not isinstance(filter_word, (Word, int)):
+    grievances.append('a word filter must be None, a Word or an integer (a word id).')
+  
   if not isinstance(include_words, bool):
     grievances.append('the "include words" flag must be a boolean.')
   
@@ -89,7 +97,7 @@ def get_phrases(source_phrase:[Phrase, int] = None, source_distance:int = None, 
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  return get_db_phrases(target_phrase=None, source_phrase=source_phrase, source_distance=source_distance, calculated_only=calculated_only, include_words=include_words, page_info=page_info)
+  return get_db_phrases(target_phrase=None, source_phrase=source_phrase, source_distance=source_distance, filter_word=filter_word, calculated_only=calculated_only, include_words=include_words, page_info=page_info)
 
 def save_phrase(phrase:Phrase) -> Phrase:
   grievances = []
