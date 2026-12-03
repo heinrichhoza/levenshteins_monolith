@@ -154,7 +154,7 @@ export const phrases = (() =>
         return result;
       })();
       
-      ajax.send_request(ajax.allowed_request_methods.GET, base_path, empty_headers, query_params, empty_body, callback, true);
+      ajax.send_request(ajax.allowed_request_methods.GET, rel_path, empty_headers, query_params, empty_body, callback, true);
     },
     
     get_similar_phrases: function(source_phrase_id, distance, filter_word_id, page_number, page_size, callback)
