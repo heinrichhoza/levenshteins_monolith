@@ -24,6 +24,11 @@ a:visited
   color: #FFAAFF;
 }
 
+h1, h2
+{
+  font-size: inherit;
+}
+
 #content_wrapper
 {
   flex-direction: column;
