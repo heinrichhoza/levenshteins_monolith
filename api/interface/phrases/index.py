@@ -24,7 +24,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   
   page_info = PageInfo(page_number, page_size)
   
-  phrases, phrase_ct = get_phrases(page_info)
+  phrases, phrase_ct = get_phrases(page_info=page_info)
   return Response(Phrases(phrases, phrase_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \

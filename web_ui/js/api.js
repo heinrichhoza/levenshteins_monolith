@@ -66,13 +66,13 @@ export const jobs = (() =>
           continue;
         }
         
-        util.message.set('a phrase can only contain letters and spaces.  (found "' + c + '".)';
+        util.message.set('a phrase can only contain letters and spaces.  (found "' + c + '".)');
         return;
       }
       
       const headers = {'Content-Type': 'application/json'};
       const query_params = {};
-      const body = '{"phrase": "' + phrase_text + '"}';
+      const body = '{"phrase": "' + phrase_text + '", "requested_distance": 2}';
       
       ajax.send_request(ajax.allowed_request_methods.POST, base_path, headers, query_params, body, callback, true);
     }
