@@ -35,7 +35,10 @@ else
     <div id="content_wrapper">
       <div id="message"></div>
       <div id="content">
-<?php include("content/$page.php") ?>
+<?php
+include("content/$page.php");
+echo "\n";
+?>
       </div>
     </div>
   </body>
