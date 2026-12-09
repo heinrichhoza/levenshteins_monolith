@@ -21,7 +21,7 @@ export const jobs = (() =>
       const page_number = 1;
       const page_size   = 'all';
       
-      const headers = { 'Accept': 'application/json' };
+      const headers = { };
       const body    = '';
       
       return function(status_id, callback)
