@@ -141,11 +141,14 @@ def get_contents(environment, headers):
     content_type_failure = True
     content_type = HTTPMIMETypes.APPLICATION_YAML
   
+  if content_type is None:
+    content_type = HTTPMIMETypes.APPLICATION_YAML
+  
   if fail:
     return Response(error_message, response_code, mime_type=content_type)
   
   if request_method == HTTPRequestMethods.OPTIONS:
-    return Response('', HTTPStatusCodes.HTTP200, mime_type=content_type, headers=_cors_headers)
+    return Response(None, HTTPStatusCodes.HTTP200, mime_type=content_type, headers=_cors_headers)
   
   if content_type_failure:
     content = 'unsupported value for the Accept header; accepted values are: %s' % (', '.join([str(content_type) for content_type in rel_path_data.path_node.get_request_method_allowed_content_types(request_method)]), )
@@ -222,12 +225,14 @@ def application(environment, start_response):
   {
     'Content-Type': str(response.get_mime_type()),
     'Content-Length': str(content_length),
-    'Access-Control-Allow-Origin': '*'
   }
   
   for key in response.get_headers():
     if key not in headers:
       headers[key] = response.get_headers()[key]
+  
+  for key in _cors_headers:
+    headers[key] = _cors_headers[key]
   
   headers = [(key, headers[key]) for key in headers]
   
