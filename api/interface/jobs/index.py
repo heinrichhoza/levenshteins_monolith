@@ -46,3 +46,14 @@ post = EndpointData \
   { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
   HTTPMIMETypes.APPLICATION_YAML
 )
+
+def _options(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
+  return Response(None, HTTPStatusCodes.HTTP204)
+
+options = EndpointData \
+(
+  _options,
+  EndpointHelp(description='this answers cors preflight requests for this path.'),
+  { HTTPMIMETypes.APPLICATION_JSON, HTTPMIMETypes.APPLICATION_XML, HTTPMIMETypes.APPLICATION_X_YAML, HTTPMIMETypes.APPLICATION_YAML },
+  HTTPMIMETypes.APPLICATION_YAML
+)
