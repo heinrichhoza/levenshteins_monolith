@@ -344,11 +344,23 @@ def _serialize_by_field_to_yaml(obj:any, public_only:bool, use_base_field:bool, 
       if skip_null_values and obj[key] is None:
         continue
       
-      yaml_val = _serialize_by_field_to_yaml(obj[key], public_only, use_base_field, indent + 1, skip_null_values, skip_circular_references, seen_objs)
+      raw_val = obj[key]
+      yaml_val = _serialize_by_field_to_yaml(raw_val, public_only, use_base_field, indent + 1, skip_null_values, skip_circular_references, seen_objs)
       if yaml_val is None:
         continue
+      elif len(yaml_val) > 0:
+        # primitives stay on the key's line; nested lists, dicts and objects start on the next line.
+        yaml_val = yaml_val.lstrip('\n')
+        if isinstance(raw_val, Enum):
+          raw_val = _get_enum_value(raw_val)
+        
+        if yaml_val == '"%s"' % (circular_reference_text, ) or is_primitive(raw_val):
+          yaml_val = ' %s' % (yaml_val, )
+        else:
+          yaml_val = '\n%s' % (yaml_val, )
+      
       yaml_key = quote_plus(str(key))
-      result += '\n%s%s: %s' % (yaml_indent*indent, yaml_key, yaml_val)
+      result += '\n%s%s:%s' % (yaml_indent*indent, yaml_key, yaml_val)
     
     return result[1:]
   
