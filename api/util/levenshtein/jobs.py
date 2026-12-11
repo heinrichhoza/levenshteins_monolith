@@ -12,3 +12,7 @@ def get_status(raw_value:str) -> Status:
 
 class GetJobsQueryParams(FormParams):
   STATUS = 'status', False, get_status, 'job status', 'a job status', None, 'either the name or id of a status to filter jobs by; one of %s' % (', '.join(['"%s" (%s)' % (status.status_id, status.status_name) for status in Status]), )
+
+class GetJobStatsQueryParams(FormParams):
+  REQUESTED_DISTANCE = 'requested_distance', False, int, 'integer', 'an integer', None, 'if included, only stats for completed jobs with this requested distance will be returned.'
+  PHRASE_LENGTH      = 'phrase_length',      False, int, 'integer', 'an integer', None, 'if included, only stats for completed jobs whose phrases have this length will be returned.'
