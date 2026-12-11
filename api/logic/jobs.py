@@ -77,6 +77,8 @@ def get_completed_job_stats(requested_distance:int = None, phrase_length:int = N
       if job_stats is not None:
         broken_down.add(job_stats)
   
-  aggregated = get_db_completed_job_stats(requested_distance=None, phrase_length=None)
+  aggregated = set()
+  if requested_distance is None and phrase_length is None:
+    aggregated = get_db_completed_job_stats(requested_distance=None, phrase_length=None)
   
   return JobStatBlock(broken_down, aggregated)
