@@ -1,4 +1,4 @@
-import decimal
+from decimal import Decimal
 from enum import Enum
 from unidecode import unidecode
 
@@ -118,7 +118,7 @@ def hash_list_or_tuple(obj:[list, tuple]) -> int:
 
 def is_primitive(obj:any) -> bool:
   # return not hasattr(obj, '__dict__')
-  return isinstance(obj, (bool, int, float, str, decimal.Decimal)) # decimal.Decimal is returned my MySQL functions.
+  return isinstance(obj, (bool, int, float, str, Decimal)) # decimal.Decimal is returned my MySQL functions.
 
 def parse_bool(obj:any, throw_on_failure:bool = True, default_value:bool = False) -> bool:
   if isinstance(obj, bool):
