@@ -106,3 +106,88 @@ class Job:
   
   def __str__(self) -> str:
     return f'{self.id}. {self.phrase.full_phrase} ({self.phrase.id}) to edit distance {self.requested_distance}'
+
+class JobStats:
+  def __init__(self, requested_distance:int, phrase_length:int, job_count:int, average_calculation_time:int, average_storage_time:int, average_total_runtime:int) -> None:
+    self.requested_distance = requested_distance
+    self.phrase_length = phrase_length
+    self.job_count = job_count
+    self.average_calculation_time = average_calculation_time
+    self.average_storage_time = average_storage_time
+    self.average_total_runtime = average_total_runtime
+  
+  def __repr__(self) -> str:
+    return 'JobStats:\n  * %s' % (str(self).replace('\n', '\n  * '))
+  
+  def __str__(self) -> str:
+    return f'requested_distance: {self.requested_distance}\n' \
+           f'phrase_length: {self.phrase_length}\n'\
+           f'job_count: {self.job_count}\n' \
+           f'average_calculation_time: {self.average_calculation_time}\n' \
+           f'average_storage_time: {self.average_storage_time}\n' \
+           f'average_total_runtime: {self.average_total_runtime}'
+
+_NEWLINE = '\n'
+class JobStatBlock:
+  def __init__(self, broken_down_job_stats:set[JobStats], aggregated_job_stats:JobStats):
+    self._broken_down_job_stats = dict()
+    self.aggregated_job_stats = aggregated_job_stats
+    
+    for job_stat in broken_down_job_stats:
+      if not isinstance(job_stat, JobStats):
+        continue
+      
+      if job_stat.requested_distance not in self._broken_down_job_stats:
+        self._broken_down_job_stats[job_stat.requested_distance] = dict()
+      
+      if job_stat.phrase_length not in self._broken_down_job_stats[job_stat.requested_distance]:
+        self._broken_down_job_stats[job_stat.requested_distance][job_stat.phrase_length] = job_stat
+        continue
+      
+      raise ValueError(f'for a block of job stats, each JobStats must have a unique (requested distance, phrase length) pair.  (found duplicate JobStats for (requested distance: {job_stat.requested_distance}, phrase length: {job_stat.phrase_length}).)')
+  
+  def __contains__(self, key):
+    if isinstance(key, int):
+      return key in self._broken_down_job_stats
+    
+    if isinstance(key, tuple) and len(key) == 2 and isinstance(key[0], int) and isinstance(key[1], int):
+      return key[0] in self._broken_down_job_stats and key[1] in self._broken_down_job_stats[key[0]]
+    
+    raise TypeError('a key must be an integer or a tuple of two integers (a requested distance and a phrase length).')
+  
+  def __getitem__(self, key):
+    if isinstance(key, int):
+      return self._broken_down_job_stats[key]
+    
+    if isinstance(key, tuple) and len(key) == 2 and isinstance(key[0], int) and isinstance(key[1], int):
+      if key[0] not in self._broken_down_job_stats:
+        return None
+      
+      return self._broken_down_job_stats[key[0]].get(key[1], None)
+    
+    raise TypeError(f'key must be an int or a tuple of two integers (a request distance and a phrase length). (got {type(key)}).')
+  
+  def __iter__(self):
+    return iter(self._broken_down_job_stats)
+  
+  def __repr__(self) -> str:
+    return self._to_str(repr)
+  
+  def __str__(self) -> str:
+    return self._to_str(str)
+  
+  def _to_str(self, str_fn:callable = str) -> str:
+    result = 'JobStatBlock:' \
+           '\n  requested_distances:'
+    
+    for dist in self._broken_down_job_stats:
+      result += f'\n  - edit_distance: {dist}' \
+                f'\n    phrase_lengths:'
+      for length in self._broken_down_job_stats[dist]:
+        result += f'\n    - phrase_length: {length}' \
+                  f'\n      job_stats:\n        {str_fn(self._broken_down_job_stats[dist][length]).replace(_NEWLINE, _NEWLINE + "        ")}'
+    
+    result += '\n  aggregated_job_stats:\n' \
+               f'    {str_fn(self.aggregated_job_stats).replace(_NEWLINE, _NEWLINE + "        ")}'
+    
+    return result

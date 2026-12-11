@@ -1,6 +1,6 @@
 from dao.mysql_utils import get_cursor, MySQLUser
 from exceptions.http_base import BadRequestException
-from models.lm import Phrase, Word, Job, Status, STATUS_LOOKUP
+from models.lm import Phrase, Word, Job, Status, STATUS_LOOKUP, JobStats
 from util.infrastructure.response_list_modifiers import PageInfo, default_page_info
 
 def get_word_by_content(word:str) -> Word:
@@ -582,3 +582,123 @@ def _update_job(job:Job) -> Job:
     cursor.get_cursor().execute(query, args)
   
   return Job(job.id, job.phrase, job.requested_distance, job.status, job.calculation_runtime, job.storage_runtime, job.total_runtime)
+
+def get_max_requested_distance(status:Status = None) -> int:
+  query = 'SELECT MAX(requested_distance) AS max\n' \
+          'FROM jobs'
+  args = []
+  
+  if status is not None:
+    query += '\nWHERE status_id = %s'
+    args.append(status.status_id)
+  
+  query = f'{query};'
+  args = tuple(args)
+  max_requested_distance = None
+  with get_cursor() as cursor:
+    cursor.get_cursor().execute(query, args)
+    max_requested_distance = cursor.get_cursor().fetchone()['max']
+  
+  return max_requested_distance
+
+def get_max_requested_phrase_length(status:Status = None, requested_distance:int = None) -> int:
+  if requested_distance is not None and not isinstance(requested_distance, int):
+    raise TypeError('a requested distance must be an integer.')
+  
+  args = []
+  
+  query = 'SELECT MAX(lengths.phrase_length) AS max\n' \
+          'FROM\n' \
+          '(\n' \
+          '  SELECT (SUM(CHAR_LENGTH(w.word)) + COUNT(w.id) - 1) AS phrase_length\n' \
+          '  FROM jobs AS j\n' \
+          '    INNER JOIN phrases AS p ON j.phrase_id = p.id\n' \
+          '      INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n' \
+          '        INNER JOIN words AS w ON w.id = p_w.word_id\n' \
+  
+  where_clauses = []
+  
+  if status is not None:
+    where_clauses.append('j.status_id = %s')
+    args.append(status.status_id)
+  
+  if requested_distance is not None:
+    where_clauses.append('j.requested_distance = %s\n')
+    args.append(requested_distance)
+  
+  if len(where_clauses) > 0:
+    query += f'  WHERE {" AND ".join(where_clauses)}\n'
+  
+  query += '  GROUP BY j.id\n' \
+           ') AS lengths;'
+  
+  args = tuple(args)
+  max_phrase_length = None
+  with get_cursor(MySQLUser.USER) as cursor:
+    cursor.get_cursor().execute(query, args)
+    max_phrase_length = cursor.get_cursor().fetchone()['max']
+  
+  return int(max_phrase_length)
+
+def get_completed_job_stats(requested_distance:int = None, phrase_length:int = None) -> JobStats:
+  grievances = []
+  
+  if requested_distance is not None and not isinstance(requested_distance, int):
+    grievances.append('a requested distance must be an integer.')
+  
+  if phrase_length is not None and not isinstance(phrase_length, int):
+    grievances.append('a phrase length must be an integer.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
+  
+  where_args = []
+  where_predicates = ['status_id = 2']
+  
+  if requested_distance is not None:
+    where_predicates.append('requested_distance = %s')
+    where_args.append(requested_distance)
+  
+  if phrase_length is not None:
+    where_predicates.append \
+    (
+      'phrase_id IN\n'
+      '(\n'
+      '  SELECT DISTINCT p.id\n'
+      '  FROM phrases AS p\n'
+      '    INNER JOIN phrases_words AS p_w ON p_w.phrase_id = p.id\n'
+      '      INNER JOIN words AS w ON w.id = p_w.word_id\n'
+      '  GROUP BY phrase_id\n'
+      '  HAVING (SUM(CHAR_LENGTH(w.word)) + COUNT(w.id) - 1) = %s'
+      ')'
+    )
+    where_args.append(phrase_length)
+  
+  where_clause = 'WHERE\n  %s' % ('\n  AND '.join(where_predicates))
+  
+  query = f'SELECT COUNT(id) AS ct FROM jobs {where_clause};'
+  args  = tuple(where_args)
+  num_completed_jobs = None
+  with get_cursor(MySQLUser.USER) as cursor:
+    cursor.get_cursor().execute(query, args)
+    num_completed_jobs = cursor.get_cursor().fetchone()['ct']
+  
+  if num_completed_jobs <= 0:
+    return None
+  
+  select_clause = 'SELECT\n' \
+                  '  COUNT(id) AS job_count,\n' \
+                  '  (SUM(calculation_runtime)/COUNT(id)) AS average_calculation_time,\n' \
+                  '  (SUM(storage_runtime)/COUNT(id)) AS average_storage_time,\n' \
+                  '  (SUM(total_runtime)/COUNT(id)) AS average_total_runtime'
+  from_clause   = 'FROM jobs'
+  
+  query  = '%s;' % ('\n'.join((select_clause, from_clause, where_clause)), )
+  args   = tuple(where_args)
+  result = None
+  with get_cursor(MySQLUser.USER) as cursor:
+    cursor.get_cursor().execute(query, args)
+    db_result = cursor.get_cursor().fetchone()
+    result = JobStats(requested_distance, phrase_length, db_result['job_count'], db_result['average_calculation_time'], db_result['average_storage_time'], db_result['average_total_runtime'])
+  
+  return result
