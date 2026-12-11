@@ -1,6 +1,11 @@
-from dao.db import get_jobs as get_db_jobs, save_job as save_db_job
+from dao.db import \
+  get_jobs as get_db_jobs, \
+  save_job as save_db_job,  \
+  get_max_requested_distance, \
+  get_max_requested_phrase_length, \
+  get_completed_job_stats as get_db_completed_job_stats
 from exceptions.http_base import BadRequestException
-from models.lm import Job, Status
+from models.lm import Job, Status, JobStatBlock
 from util.infrastructure.response_list_modifiers import PageInfo
 
 def get_next_job() -> Job:
@@ -40,3 +45,38 @@ def save_job(job:Job) -> Job:
     raise BadRequestException('\n'.join(grievances))
   
   return save_db_job(job)
+
+def get_completed_job_stats(requested_distance:int = None, phrase_length:int = None) -> JobStatBlock:
+  grievances = []
+  requested_distances = tuple()
+  phrase_lengths = tuple()
+  
+  if requested_distance is None:
+    requested_distances = tuple(range(get_max_requested_distance(Status.COMPLETED) + 1))
+  elif isinstance(requested_distance, int):
+    requested_distances = (requested_distance, )
+  else:
+    grievances.append('a requested distance must be an integer.')
+  
+  if phrase_length is None:
+    if requested_distance is None or isinstance(requested_distance, int):
+      max_requested_distance = get_max_requested_phrase_length(status = Status.COMPLETED, requested_distance=requested_distance) + 1
+      phrase_lengths = tuple(range(max_requested_distance))
+  elif isinstance(phrase_length, int):
+    phrase_lengths = (phrase_length, )
+  else:
+    grievances.append('a phrase length must be an integer.')
+  
+  if len(grievances) > 0:
+    raise TypeError('\n'.join(grievances))
+  
+  broken_down = set()
+  for _requested_distance in requested_distances:
+    for _phrase_length in phrase_lengths:
+      job_stats = get_db_completed_job_stats(_requested_distance, _phrase_length)
+      if job_stats is not None:
+        broken_down.add(job_stats)
+  
+  aggregated = get_db_completed_job_stats(requested_distance=None, phrase_length=None)
+  
+  return JobStatBlock(broken_down, aggregated)
