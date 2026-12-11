@@ -21,23 +21,13 @@ const escape_html = (text) =>
 
 const get_status_id = (job) =>
 {
-  // the status may arrive as its id or as its name (e.g. 'IN_PROGRESS' or 'in progress').
-  if (util.validators.is_a_number(job.status))
+  // a job's status is an object (e.g. { status_id: 0, status_name: 'requested' }) whose status_id matches one of the keys of job_api.statuses.
+  if (job.status === null || (typeof job.status) !== 'object' || !util.validators.is_a_number(job.status.status_id))
   {
-    return util.value_parsers.parse_int(job.status);
+    return null;
   }
   
-  const status_name = ('' + job.status).toLowerCase().replaceAll('_', ' ');
-  
-  for (const status_id in job_api.statuses)
-  {
-    if (job_api.statuses[status_id] === status_name)
-    {
-      return parseInt(status_id);
-    }
-  }
-  
-  return null;
+  return util.value_parsers.parse_int(job.status.status_id);
 };
 
 const create_cell = (text) =>
@@ -134,6 +124,19 @@ const show_jobs = (jobs) =>
   
   job_lists.replaceChildren();
   
+  // areas are separated by an extra line break, so one goes before every area except the first.
+  let area_count = 0;
+  const append_area = (area_parent) =>
+  {
+    if (area_count > 0)
+    {
+      job_lists.appendChild(document.createElement('br'));
+    }
+    
+    job_lists.appendChild(area_parent);
+    area_count++;
+  };
+  
   if (jobs.length === 0)
   {
     job_lists.appendChild(document.createTextNode('there are no jobs yet.'));
@@ -151,7 +154,7 @@ const show_jobs = (jobs) =>
     const area = controls.get_hideable_area('status_' + status_id, title, (status_id in visibility ? visibility[status_id] : true));
     
     area.content.appendChild(create_job_table(status_jobs));
-    job_lists.appendChild(area.parent);
+    append_area(area.parent);
   }
   
   // jobs whose status isn't one of the known ones still get listed so that nothing goes missing.
@@ -160,7 +163,7 @@ const show_jobs = (jobs) =>
     const area = controls.get_hideable_area('status_unknown', 'unknown status (' + jobs_by_status[null].length + ')', true);
     
     area.content.appendChild(create_job_table(jobs_by_status[null]));
-    job_lists.appendChild(area.parent);
+    append_area(area.parent);
   }
   
   has_active_jobs = jobs.some((job) => active_status_ids.has(get_status_id(job)));
