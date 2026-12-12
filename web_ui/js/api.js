@@ -75,7 +75,20 @@ export const jobs = (() =>
       const body = '{"phrase": "' + phrase_text + '", "requested_distance": 2}';
       
       ajax.send_request(ajax.allowed_request_methods.POST, base_path, headers, query_params, body, callback, true);
-    }
+    },
+    stats: (() =>
+    {
+      const request_method = ajax.allowed_request_methods.GET;
+      const rel_path = base_path + '/stats';
+      const headers = {};
+      const query_params = {};
+      const body = '';
+      
+      return function(callback)
+      {
+        ajax.send_request(request_method, rel_path, headers, query_params, body, callback, true);
+      };
+    })()
   };
   
   return result;
