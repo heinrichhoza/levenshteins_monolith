@@ -8,10 +8,24 @@ const refresh_interval_ms = 30 * 1000;
 
 // jobs with these statuses are still being worked on, so the lists are refreshed while any exist.
 const active_status_ids = new Set([ 0, 1 ]);
+const completed_status_id = 2;
+
+// each statistics cell shows these fields of a broken-down entry, in this order.
+const stats_fields =
+[
+  { label: 'jobs',                     name: 'job_count',                is_average: false },
+  { label: 'average calculation time', name: 'average_calculation_time', is_average: true  },
+  { label: 'average storage time',     name: 'average_storage_time',     is_average: true  },
+  { label: 'average total runtime',    name: 'average_total_runtime',    is_average: true  }
+];
 
 let job_lists = null;
 let refresh_timeout = null;
 let has_active_jobs = false;
+
+let stats_content = null;
+let stats_request_number = 0;
+let completed_job_count = null;
 
 const escape_html = (text) =>
 {
@@ -167,6 +181,183 @@ const show_jobs = (jobs) =>
   }
   
   has_active_jobs = jobs.some((job) => active_status_ids.has(get_status_id(job)));
+  
+  // the statistics only cover completed jobs and take a while to calculate, so they're only reloaded when that number changes.
+  const new_completed_job_count = jobs.filter((job) => get_status_id(job) === completed_status_id).length;
+  
+  if (completed_job_count !== null && new_completed_job_count !== completed_job_count)
+  {
+    load_stats();
+  }
+  
+  completed_job_count = new_completed_job_count;
+};
+
+const create_stats_cell = (entry) =>
+{
+  const table_cell = document.createElement('td');
+  table_cell.style.verticalAlign = 'top';
+  table_cell.style.paddingRight = '1em';
+  
+  if (entry === undefined)
+  {
+    table_cell.appendChild(document.createTextNode('[ no data ]'));
+    return table_cell;
+  }
+  
+  for (let i = 0; i < stats_fields.length; i++)
+  {
+    const field = stats_fields[i];
+    const value = entry[field.name];
+    const display_value = (field.is_average ? Number(value).toFixed(2) : value);
+    
+    if (i > 0)
+    {
+      table_cell.appendChild(document.createElement('br'));
+    }
+    
+    table_cell.appendChild(document.createTextNode(field.label + ': ' + display_value));
+  }
+  
+  return table_cell;
+};
+
+const create_stats_header_cell = (text) =>
+{
+  const header_cell = document.createElement('th');
+  header_cell.style.verticalAlign = 'top';
+  header_cell.style.paddingRight = '1em';
+  header_cell.appendChild(document.createTextNode(text));
+  
+  return header_cell;
+};
+
+const create_stats_table = (broken_down_job_stats) =>
+{
+  // entries are looked up by their own requested_distance and phrase_length fields rather than by their keys.
+  const lookup = {};
+  let min_distance = null;
+  let max_distance = null;
+  let min_length = null;
+  let max_length = null;
+  
+  for (const distance_key in broken_down_job_stats)
+  {
+    for (const length_key in broken_down_job_stats[distance_key])
+    {
+      const entry = broken_down_job_stats[distance_key][length_key];
+      const distance = util.value_parsers.parse_int(entry.requested_distance);
+      const length = util.value_parsers.parse_int(entry.phrase_length);
+      
+      if (!(distance in lookup))
+      {
+        lookup[distance] = {};
+      }
+      
+      lookup[distance][length] = entry;
+      
+      min_distance = (min_distance === null ? distance : Math.min(min_distance, distance));
+      max_distance = (max_distance === null ? distance : Math.max(max_distance, distance));
+      min_length   = (min_length   === null ? length   : Math.min(min_length,   length));
+      max_length   = (max_length   === null ? length   : Math.max(max_length,   length));
+    }
+  }
+  
+  if (min_distance === null)
+  {
+    return null;
+  }
+  
+  const stats_table = document.createElement('table');
+  
+  // one column per requested distance and one row per phrase length, from each minimum to each maximum.
+  const header_row = document.createElement('tr');
+  header_row.appendChild(create_stats_header_cell('phrase length'));
+  
+  for (let distance = min_distance; distance <= max_distance; distance++)
+  {
+    header_row.appendChild(create_stats_header_cell('distance ' + distance));
+  }
+  
+  stats_table.appendChild(header_row);
+  
+  for (let length = min_length; length <= max_length; length++)
+  {
+    const table_row = document.createElement('tr');
+    table_row.appendChild(create_stats_header_cell(length));
+    
+    for (let distance = min_distance; distance <= max_distance; distance++)
+    {
+      const entry = (distance in lookup ? lookup[distance][length] : undefined);
+      table_row.appendChild(create_stats_cell(entry));
+    }
+    
+    stats_table.appendChild(table_row);
+  }
+  
+  return stats_table;
+};
+
+const show_stats_text = (text) =>
+{
+  stats_content.replaceChildren();
+  stats_content.appendChild(document.createTextNode(text));
+};
+
+const load_stats = () =>
+{
+  // only the newest request's response is shown, in case a slow one finishes after a newer one.
+  const request_number = ++stats_request_number;
+  
+  const callback = (status_code, raw_body, parsed_body) =>
+  {
+    if (request_number !== stats_request_number)
+    {
+      return;
+    }
+    
+    if (status_code === 204)
+    {
+      show_stats_text('no jobs have been completed');
+      return;
+    }
+    
+    if (util.get_error_message(status_code, raw_body, parsed_body) !== null)
+    {
+      show_stats_text('the statistics couldn\'t be loaded.');
+      return;
+    }
+    
+    if (parsed_body === null || (typeof parsed_body) !== 'object' || !('broken_down_job_stats' in parsed_body))
+    {
+      util.message.set('job statistics error: ' + raw_body, true);
+      show_stats_text('the statistics couldn\'t be loaded.');
+      return;
+    }
+    
+    const stats_table = create_stats_table(parsed_body['broken_down_job_stats']);
+    
+    if (stats_table === null)
+    {
+      show_stats_text('no jobs have been completed');
+      return;
+    }
+    
+    stats_content.replaceChildren();
+    stats_content.appendChild(stats_table);
+  };
+  
+  job_api.stats(callback);
+};
+
+const create_stats_area = () =>
+{
+  const area = controls.get_hideable_area('job_stats', 'job runtime statistics', true);
+  
+  stats_content = area.content;
+  show_stats_text('loading statistics...');
+  
+  return area.parent;
 };
 
 const load_jobs_callback = (status_code, raw_body, parsed_body) =>
@@ -265,8 +456,11 @@ export const jobs =
     
     content.appendChild(job_lists);
     content.appendChild(document.createElement('br'));
+    content.appendChild(create_stats_area());
+    content.appendChild(document.createElement('br'));
     content.appendChild(create_submit_form());
     
     load_jobs();
+    load_stats();
   }
 };
