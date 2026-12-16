@@ -453,14 +453,26 @@ def update_distances(phrase:Phrase) -> Phrase:
   
   return result_phrase
 
-def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInfo = PageInfo(1, None)) -> list[Job]:
+def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_distance:int = None, include_words:bool = False, page_info:PageInfo = PageInfo(1, None)) -> list[Job]:
   if page_info is None:
     page_info = PageInfo(1, None)
+  
+  phrase_id = None
+  if isinstance(phrase, int):
+    phrase_id = phrase
+  elif isinstance(phrase, Phrase):
+    phrase_id = phrase.id
   
   grievances = []
   
   if status is not None and not isinstance(status, Status):
     grievances.append('a status must be a Status.')
+  
+  if phrase is not None and phrase_id is not None and not isinstance(phrase_id, int):
+    grievances.append('a phrase must be a Phrase or an integer.')
+  
+  if minimum_request_distance is not None and not isinstance(minimum_request_distance, int):
+    grievances.append('a minimum request distance must be an integer.')
   
   if not isinstance(include_words, bool):
     grievances.append('the "include words" flag must be a boolean.')
@@ -482,15 +494,34 @@ def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInf
                     '  j.storage_runtime AS storage_runtime,\n' \
                     '  j.total_runtime AS total_runtime'
   from_clause     = 'FROM jobs AS j'
+  
+  where_predicates = []
+  
+  if status is not None:
+    where_predicates.append('j.status_id = %s')
+    args.append(status.status_id)
+  
+  if phrase_id is not None:
+    where_predicates.append('j.phrase_id = %s')
+    args.append(phrase_id)
+  
+  if minimum_request_distance is not None:
+    where_predicates.append('j.requested_distance >= %s')
+    args.append(minimum_request_distance)
+  
+  where_clause = ''
+  if len(where_predicates) > 0:
+    line_end = '\n'
+    where_clause = f'WHERE\n  {f"{line_end}  AND ".join(where_predicates)}'
+  
   order_by_clause = 'ORDER BY j.status_id ASC, j.requested_distance ASC, j.id ASC'
   
   limit_clause = str(page_info)
   
   clauses = [select_clause, from_clause]
-  if status is not None:
-    where_clause = 'WHERE j.status_id = %s'
+  
+  if len(where_clause) > 0:
     clauses.append(where_clause)
-    args.append(status.status_id)
   
   clauses.append(order_by_clause)
   if len(limit_clause) > 0:

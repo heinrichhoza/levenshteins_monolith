@@ -1,10 +1,11 @@
 from dao.db import \
   get_jobs as get_db_jobs, \
-  save_job as save_db_job,  \
+  save_job as save_db_job, \
   get_max_requested_distance, \
   get_max_requested_phrase_length, \
-  get_completed_job_stats as get_db_completed_job_stats
+  get_completed_job_stats as get_db_completed_job_stats, get_phrase_by_words
 from exceptions.http_base import BadRequestException
+from models.factories import phrase_factory
 from models.lm import Job, Status, JobStatBlock
 from util.infrastructure.response_list_modifiers import PageInfo
 
@@ -27,7 +28,7 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  return get_db_jobs(status, include_words)
+  return get_db_jobs(status=status, include_words=include_words)
 
 def save_job(job:Job) -> Job:
   grievances = []
@@ -40,6 +41,17 @@ def save_job(job:Job) -> Job:
     job.calculation_runtime = None
     job.storage_runtime = None
     job.total_runtime = None
+  
+  if isinstance(job.phrase, str):
+    job.phrase = phrase_factory.build(job.phrase)
+    
+  if job.phrase.id is None:
+    saved_phrase = get_phrase_by_words(job.phrase.words)
+    if saved_phrase is not None:
+      dup_jobs = get_db_jobs(phrase=saved_phrase, minimum_request_distance=job.requested_distance)
+      
+      if len(dup_jobs) > 0:
+        grievances.append(f'all phrases within edit distance {max(dup.requested_distance for dup in dup_jobs)} of the phrase "{job.phrase.full_phrase}" have already been requested.')
   
   if len(grievances) > 0:
     raise BadRequestException('\n'.join(grievances))

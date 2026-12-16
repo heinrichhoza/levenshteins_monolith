@@ -25,7 +25,7 @@ def build_list_from_props(props:dict) -> list[Word]:
     if 'word' not in props:
       raise BadRequestException('each word must have an id and a word.')
     
-    word_content = props['word']
+    word_content = _strip_word_content(props['word'])
     
     result.append(Word(word_id, word_content))
   
@@ -35,11 +35,10 @@ def build_list_from_raw_text(raw_tokens:str) -> list[Word]:
   if not isinstance(raw_tokens, str):
     raise TypeError('a word list\'s raw text must be a string.')
   
-  tokens = raw_tokens.replace("'", '') \
-                     .lower() \
-                     .split(' ')
+  tokens = raw_tokens.split(' ')
   words  = list()
   for token in tokens:
+    word = _strip_word_content(token)
     word = get_word_by_content(token)
     if word is None:
       word = Word(None, token)
@@ -47,3 +46,13 @@ def build_list_from_raw_text(raw_tokens:str) -> list[Word]:
     words.append(word)
   
   return words
+
+def _strip_word_content(word:str) -> str:
+  result = word.replace("'", '') \
+               .lower()
+  
+  for c in result:
+    if 'a' >= c or 'z' <= c:
+      raise BadRequestException('each word must have only apostrophes and letters.')
+  
+  return result
