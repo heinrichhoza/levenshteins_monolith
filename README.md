@@ -68,6 +68,7 @@ i may or may not get around to doing these; if i do, it probly won't happen quic
 * dockerize the database.
   * this should be doable even in a container that has minimal storage space by using the `--volume /path/to/actual/storage:/var/lib/mysql/levenshteins_monolith` option in the `docker run ...` command because MySQL stores all files for a particular database in a directory that belongs to the database.
   * i may do this one sooner rather than later to see if i can; it could be a good experiment for other projects.
+* connect the API's database config to a password manager.
 * improve computational efficiency.
   * first and foremost, i want to look at storage efficiency.  storage time seems to be the slow part of finding all phrases within edit distance N of a source phrase, so i'll have to retool my indexes a bit.  (i also don't want to slow down reads too much.)
   * i also want to look at the runtime of the code that calculates phrases given a source phrase and an edit distance.  i had Claude write and explain that and haven't put much more effort into optimizing it.
