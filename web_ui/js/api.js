@@ -219,7 +219,7 @@ export const phrases = (() =>
         
         if (filter_word_id !== null)
         {
-          result.filter_word_id = filter_word_id;
+          result.filter_word = filter_word_id;
         }
         
         return result;

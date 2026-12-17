@@ -3,6 +3,7 @@ from logic.phrases import get_phrase_by_id, get_phrases
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response
 from models.lm import PhrasesAtDistance
 from util.infrastructure.response_list_modifiers import PageInfo
+from util.levenshtein.phrases import GetPhraseQueryParams
 from util.levenshtein.util import PaginationQueryParams
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
@@ -12,6 +13,10 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   distance = path_params['distance']
   if distance < 0:
     grievances.append('a distance can\'t be negative.')
+  
+  filter_word, filter_word_error = GetPhraseQueryParams.FILTER_WORD.get_value(query_params, return_error_message=True)
+  if filter_word_error is not None:
+    grievances.append(filter_word_error)
   
   page_number, page_number_error = PaginationQueryParams.PAGE_NUMBER.get_value(query_params, return_error_message=True)
   if page_number_error is not None:
@@ -29,7 +34,7 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   if get_phrase_by_id(phrase_id, max_similar_phrases_per_distance=0) is None:
     raise NotFoundException(f'no phrase with id {phrase_id} exists.')
   
-  phrases, phrase_ct = get_phrases(source_phrase=phrase_id, source_distance=distance, calculated_only=False, page_info=page_info)
+  phrases, phrase_ct = get_phrases(source_phrase=phrase_id, source_distance=distance, filter_word=filter_word, calculated_only=False, page_info=page_info)
   return Response(PhrasesAtDistance(distance, phrases, phrase_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \
