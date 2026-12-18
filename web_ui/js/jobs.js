@@ -193,6 +193,24 @@ const show_jobs = (jobs) =>
   completed_job_count = new_completed_job_count;
 };
 
+const append_stats_lines = (element, stats) =>
+{
+  // the broken-down entries and the aggregated statistics share these fields, so both are shown the same way.
+  for (let i = 0; i < stats_fields.length; i++)
+  {
+    const field = stats_fields[i];
+    const value = stats[field.name];
+    const display_value = (field.is_average ? Number(value).toFixed(2) : value);
+    
+    if (i > 0)
+    {
+      element.appendChild(document.createElement('br'));
+    }
+    
+    element.appendChild(document.createTextNode(field.label + ': ' + display_value));
+  }
+};
+
 const create_stats_cell = (entry) =>
 {
   const table_cell = document.createElement('td');
@@ -205,21 +223,20 @@ const create_stats_cell = (entry) =>
     return table_cell;
   }
   
-  for (let i = 0; i < stats_fields.length; i++)
-  {
-    const field = stats_fields[i];
-    const value = entry[field.name];
-    const display_value = (field.is_average ? Number(value).toFixed(2) : value);
-    
-    if (i > 0)
-    {
-      table_cell.appendChild(document.createElement('br'));
-    }
-    
-    table_cell.appendChild(document.createTextNode(field.label + ': ' + display_value));
-  }
+  append_stats_lines(table_cell, entry);
   
   return table_cell;
+};
+
+const create_aggregated_stats = (aggregated_job_stats) =>
+{
+  const aggregated_div = document.createElement('div');
+  
+  aggregated_div.appendChild(document.createTextNode('all completed jobs:'));
+  aggregated_div.appendChild(document.createElement('br'));
+  append_stats_lines(aggregated_div, aggregated_job_stats);
+  
+  return aggregated_div;
 };
 
 const create_stats_header_cell = (text) =>
@@ -345,6 +362,12 @@ const load_stats = () =>
     
     stats_content.replaceChildren();
     stats_content.appendChild(stats_table);
+    
+    if (parsed_body['aggregated_job_stats'] !== null && (typeof parsed_body['aggregated_job_stats']) === 'object')
+    {
+      stats_content.appendChild(document.createElement('br'));
+      stats_content.appendChild(create_aggregated_stats(parsed_body['aggregated_job_stats']));
+    }
   };
   
   job_api.stats(callback);
