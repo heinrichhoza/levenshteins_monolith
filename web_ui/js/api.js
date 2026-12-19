@@ -18,13 +18,10 @@ export const jobs = (() =>
     },
     get: (() =>
     {
-      const page_number = 1;
-      const page_size   = 'all';
-      
       const headers = { };
       const body    = '';
       
-      return function(status_id, callback)
+      return function(status_id, page_number, page_size, callback)
       {
         if (util.validators.is_a_number(status_id))
         {
@@ -33,6 +30,24 @@ export const jobs = (() =>
         else
         {
           status_id = null;
+        }
+        
+        if (util.validators.is_a_number(page_number))
+        {
+          page_number = util.value_parsers.parse_int(page_number);
+        }
+        else
+        {
+          page_number = 1;
+        }
+        
+        if (util.validators.is_a_number(page_size))
+        {
+          page_size = util.value_parsers.parse_int(page_size);
+        }
+        else
+        {
+          page_size = 'all';
         }
         
         const query_params = (() =>
@@ -205,7 +220,7 @@ export const phrases = (() =>
       }
       else
       {
-        page_size = 100;
+        page_size = 'all';
       }
       
       const rel_path = base_path + '/' + source_phrase_id + '/to_distance/' + distance;
