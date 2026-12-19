@@ -51,8 +51,13 @@ def _strip_word_content(word:str) -> str:
   result = word.replace("'", '') \
                .lower()
   
+  bad_chars = []
   for c in result:
-    if 'a' >= c or 'z' <= c:
-      raise BadRequestException('each word must have only apostrophes and letters.')
+    if (c < 'a' or 'z' < c) and c != ' ':
+      bad_chars.append(c)
+  
+  if len(bad_chars) > 0:
+    bad_chars = ', '.join(f'"{c}"' for c in bad_chars)
+    raise BadRequestException(f'each word must have only apostrophes and letters.  (your phrase had these invalid characters: {bad_chars})')
   
   return result

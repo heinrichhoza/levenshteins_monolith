@@ -127,11 +127,12 @@ class JobStats:
            f'average_storage_time: {self.average_storage_time}\n' \
            f'average_total_runtime: {self.average_total_runtime}'
 
+_NONE_YET = 'no jobs yet.'
 _NEWLINE = '\n'
 class JobStatBlock:
   def __init__(self, broken_down_job_stats:set[JobStats], aggregated_job_stats:JobStats):
-    self._broken_down_job_stats = dict()
-    self.aggregated_job_stats = aggregated_job_stats
+    self._broken_down_job_stats = _NONE_YET if len(broken_down_job_stats) == 0 else dict()
+    self.aggregated_job_stats   = _NONE_YET if aggregated_job_stats is None    else aggregated_job_stats
     
     for job_stat in broken_down_job_stats:
       if not isinstance(job_stat, JobStats):
@@ -191,3 +192,4 @@ class JobStatBlock:
                f'    {str_fn(self.aggregated_job_stats).replace(_NEWLINE, _NEWLINE + "        ")}'
     
     return result
+EMPTY_JOB_STAT_BLOCK = JobStatBlock(set(), None)

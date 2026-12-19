@@ -6,7 +6,7 @@ from dao.db import \
   get_completed_job_stats as get_db_completed_job_stats, get_phrase_by_words
 from exceptions.http_base import BadRequestException
 from models.factories import phrase_factory
-from models.lm import Job, Status, JobStatBlock
+from models.lm import Job, Status, JobStatBlock, EMPTY_JOB_STAT_BLOCK
 from util.infrastructure.response_list_modifiers import PageInfo
 
 def get_next_job() -> Job:
@@ -45,7 +45,7 @@ def save_job(job:Job) -> Job:
   if isinstance(job.phrase, str):
     job.phrase = phrase_factory.build(job.phrase)
     
-  if job.phrase.id is None:
+  if job.phrase is not None and job.phrase.id is not None:
     saved_phrase = get_phrase_by_words(job.phrase.words)
     if saved_phrase is not None:
       dup_jobs = get_db_jobs(phrase=saved_phrase, minimum_request_distance=job.requested_distance)
@@ -59,6 +59,10 @@ def save_job(job:Job) -> Job:
   return save_db_job(job)
 
 def get_completed_job_stats(requested_distance:int = None, phrase_length:int = None) -> JobStatBlock:
+  jobs = get_jobs(status=Status.COMPLETED)
+  if len(jobs) == 0:
+    return EMPTY_JOB_STAT_BLOCK
+  
   grievances = []
   requested_distances = tuple()
   phrase_lengths = tuple()
