@@ -5,6 +5,7 @@ import { util } from 'https://lorelid.net/js/util.php';
 
 const content = document.getElementById('content');
 const refresh_interval_ms = 30 * 1000;
+const page_size = 50;
 
 // jobs with these statuses are still being worked on, so the lists are refreshed while any exist.
 const active_status_ids = new Set([ 0, 1 ]);
@@ -19,13 +20,14 @@ const stats_fields =
   { label: 'average total runtime',    name: 'average_total_runtime',    is_average: true  }
 ];
 
-let job_lists = null;
+// one entry per status, each with its own hideable area, current page and request counter.
+const status_lists = [];
 let refresh_timeout = null;
 let has_active_jobs = false;
 
 let stats_content = null;
 let stats_request_number = 0;
-let completed_job_count = null;
+let stats_signature = null;
 
 const escape_html = (text) =>
 {
@@ -33,15 +35,20 @@ const escape_html = (text) =>
   return ('' + text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 };
 
-const get_status_id = (job) =>
+const create_action_link = (text, action) =>
 {
-  // a job's status is an object (e.g. { status_id: 0, status_name: 'requested' }) whose status_id matches one of the keys of job_api.statuses.
-  if (job.status === null || (typeof job.status) !== 'object' || !util.validators.is_a_number(job.status.status_id))
+  // action links run a function in place instead of navigating anywhere.
+  const action_anchor = document.createElement('a');
+  action_anchor.href = '#';
+  action_anchor.innerHTML = escape_html(text);
+  action_anchor.addEventListener('click', (event) =>
   {
-    return null;
-  }
+    event.preventDefault();
+    action();
+    return false;
+  });
   
-  return util.value_parsers.parse_int(job.status.status_id);
+  return action_anchor;
 };
 
 const create_cell = (text) =>
@@ -86,22 +93,189 @@ const create_job_table = (jobs) =>
   return job_table;
 };
 
-const get_area_visibility = () =>
+const parse_job_page = (parsed_body) =>
 {
-  // a refresh rebuilds every area, so remember which ones the user had hidden or shown.
-  const visibility = {};
-  
-  for (const status_id in job_api.statuses)
+  // a page of jobs is an object with a list of jobs and the total number of jobs with that status.
+  if (parsed_body === null || (typeof parsed_body) !== 'object' || !Array.isArray(parsed_body['jobs']) || !util.validators.is_a_number(parsed_body['total_count']))
   {
-    const area_content = document.getElementById('status_' + status_id + '_content');
-    
-    if (area_content !== null)
-    {
-      visibility[status_id] = (area_content.style.display !== 'none');
-    }
+    return null;
   }
   
-  return visibility;
+  return { jobs: parsed_body['jobs'], total_count: util.value_parsers.parse_int(parsed_body['total_count']) };
+};
+
+const get_page_count = (total_count) =>
+{
+  return Math.max(1, Math.ceil(total_count / page_size));
+};
+
+const set_status_title = (status_list, total_count) =>
+{
+  // the title is the text before the area's show and hide links. the total is left off until it's known.
+  if (status_list.title_node === null)
+  {
+    return;
+  }
+  
+  let title = job_api.statuses[status_list.status_id];
+  
+  if (total_count !== null)
+  {
+    title += ' (' + total_count + ')';
+  }
+  
+  status_list.title_node.nodeValue = title + ' [';
+};
+
+const create_page_navigation = (status_list, job_page) =>
+{
+  const navigation = document.createElement('div');
+  const page_number = status_list.page_number;
+  
+  const go_to_page = (new_page_number) =>
+  {
+    status_list.page_number = new_page_number;
+    load_status_list(status_list, after_page_change);
+  };
+  
+  navigation.appendChild(document.createTextNode('[ '));
+  
+  if (page_number > 1)
+  {
+    navigation.appendChild(create_action_link('<<', () => go_to_page(page_number - 1)));
+  }
+  else
+  {
+    navigation.appendChild(document.createTextNode('<<'));
+  }
+  
+  navigation.appendChild(document.createTextNode(' page ' + page_number + ' of ' + get_page_count(job_page.total_count) + ' '));
+  
+  if (page_number < get_page_count(job_page.total_count))
+  {
+    navigation.appendChild(create_action_link('>>', () => go_to_page(page_number + 1)));
+  }
+  else
+  {
+    navigation.appendChild(document.createTextNode('>>'));
+  }
+  
+  navigation.appendChild(document.createTextNode(' ]'));
+  
+  return navigation;
+};
+
+const show_status_list = (status_list, job_page) =>
+{
+  const list_content = status_list.content;
+  list_content.replaceChildren();
+  
+  if (job_page.jobs.length === 0)
+  {
+    list_content.appendChild(document.createTextNode('no jobs here at the moment'));
+    return;
+  }
+  
+  // page links are only shown when there's more than one page.
+  if (get_page_count(job_page.total_count) === 1)
+  {
+    list_content.appendChild(create_job_table(job_page.jobs));
+    return;
+  }
+  
+  list_content.appendChild(create_page_navigation(status_list, job_page));
+  list_content.appendChild(create_job_table(job_page.jobs));
+  list_content.appendChild(create_page_navigation(status_list, job_page));
+};
+
+const show_list_error = (status_list) =>
+{
+  if (status_list.total_count !== null)
+  {
+    return;
+  }
+  
+  status_list.content.replaceChildren();
+  status_list.content.appendChild(document.createTextNode('the jobs couldn\'t be loaded.'));
+};
+
+const load_status_list = (status_list, on_done) =>
+{
+  // only the newest request's response is shown, in case a refresh and a page change overlap.
+  const request_number = ++status_list.request_number;
+  
+  const callback = (status_code, raw_body, parsed_body) =>
+  {
+    if (request_number !== status_list.request_number)
+    {
+      on_done();
+      return;
+    }
+    
+    // the jobs already shown (if any) are left alone when a refresh fails.
+    if (util.get_error_message(status_code, raw_body, parsed_body) !== null)
+    {
+      show_list_error(status_list);
+      on_done();
+      return;
+    }
+    
+    const job_page = parse_job_page(parsed_body);
+    
+    if (job_page === null)
+    {
+      util.message.set('job error (' + job_api.statuses[status_list.status_id] + '): ' + raw_body, true);
+      show_list_error(status_list);
+      on_done();
+      return;
+    }
+    
+    // jobs move between statuses, so the current page can end up past the last one. go to the last page instead.
+    if (job_page.jobs.length === 0 && status_list.page_number > get_page_count(job_page.total_count))
+    {
+      status_list.page_number = get_page_count(job_page.total_count);
+      load_status_list(status_list, on_done);
+      return;
+    }
+    
+    status_list.has_jobs = (job_page.jobs.length > 0);
+    status_list.total_count = job_page.total_count;
+    
+    set_status_title(status_list, job_page.total_count);
+    show_status_list(status_list, job_page);
+    on_done();
+  };
+  
+  job_api.get(status_list.status_id, status_list.page_number, page_size, callback);
+};
+
+const get_stats_signature = () =>
+{
+  // the statistics only cover completed jobs and take a while to calculate, so they're only reloaded when the number of completed jobs changes.
+  const completed_list = status_lists.find((status_list) => status_list.status_id === completed_status_id);
+  
+  return (completed_list === undefined ? null : completed_list.total_count);
+};
+
+const after_page_change = () =>
+{
+  has_active_jobs = status_lists.some((status_list) => active_status_ids.has(status_list.status_id) && status_list.has_jobs);
+};
+
+const after_all_lists_loaded = () =>
+{
+  after_page_change();
+  
+  const new_stats_signature = get_stats_signature();
+  
+  if (stats_signature !== null && new_stats_signature !== stats_signature)
+  {
+    load_stats();
+  }
+  
+  stats_signature = new_stats_signature;
+  
+  schedule_refresh();
 };
 
 const schedule_refresh = () =>
@@ -114,83 +288,67 @@ const schedule_refresh = () =>
   
   if (has_active_jobs)
   {
-    refresh_timeout = setTimeout(load_jobs, refresh_interval_ms);
+    refresh_timeout = setTimeout(load_all_lists, refresh_interval_ms);
   }
 };
 
-const show_jobs = (jobs) =>
+const load_all_lists = () =>
 {
-  const jobs_by_status = {};
+  // each list keeps its current page. the refresh timer is set again once every list has answered, whether or not it succeeded.
+  refresh_timeout = null;
+  let pending_count = status_lists.length;
   
-  for (const job of jobs)
+  const on_done = () =>
   {
-    const status_id = get_status_id(job);
+    pending_count--;
     
-    if (!(status_id in jobs_by_status))
+    if (pending_count === 0)
     {
-      jobs_by_status[status_id] = [];
+      after_all_lists_loaded();
     }
-    
-    jobs_by_status[status_id].push(job);
-  }
-  
-  const visibility = get_area_visibility();
-  
-  job_lists.replaceChildren();
-  
-  // areas are separated by an extra line break, so one goes before every area except the first.
-  let area_count = 0;
-  const append_area = (area_parent) =>
-  {
-    if (area_count > 0)
-    {
-      job_lists.appendChild(document.createElement('br'));
-    }
-    
-    job_lists.appendChild(area_parent);
-    area_count++;
   };
   
-  if (jobs.length === 0)
+  for (const status_list of status_lists)
   {
-    job_lists.appendChild(document.createTextNode('there are no jobs yet.'));
+    load_status_list(status_list, on_done);
   }
+};
+
+const create_status_areas = () =>
+{
+  const status_areas = document.createElement('div');
   
   for (const status_id in job_api.statuses)
   {
-    if (!(status_id in jobs_by_status))
+    const area_id = 'status_' + status_id;
+    const area = controls.get_hideable_area(area_id, job_api.statuses[status_id], true);
+    area.content.appendChild(document.createTextNode('loading...'));
+    
+    // the title's text node comes right before the show link, so the total can be added to it once it's known.
+    const show_link = area.parent.querySelector('#' + area_id + '_show_link');
+    const title_node = (show_link !== null && show_link.previousSibling !== null && show_link.previousSibling.nodeType === Node.TEXT_NODE ? show_link.previousSibling : null);
+    
+    // areas are separated by an extra line break.
+    if (status_lists.length > 0)
     {
-      continue;
+      status_areas.appendChild(document.createElement('br'));
     }
     
-    const status_jobs = jobs_by_status[status_id];
-    const title = job_api.statuses[status_id] + ' (' + status_jobs.length + ')';
-    const area = controls.get_hideable_area('status_' + status_id, title, (status_id in visibility ? visibility[status_id] : true));
+    status_areas.appendChild(area.parent);
     
-    area.content.appendChild(create_job_table(status_jobs));
-    append_area(area.parent);
+    status_lists.push
+    ({
+      status_id: util.value_parsers.parse_int(status_id),
+      content: area.content,
+      page_number: 1,
+      request_number: 0,
+      has_jobs: false,
+      total_count: null,
+      title_node: title_node
+    });
   }
   
-  // jobs whose status isn't one of the known ones still get listed so that nothing goes missing.
-  if (null in jobs_by_status)
-  {
-    const area = controls.get_hideable_area('status_unknown', 'unknown status (' + jobs_by_status[null].length + ')', true);
-    
-    area.content.appendChild(create_job_table(jobs_by_status[null]));
-    append_area(area.parent);
-  }
-  
-  has_active_jobs = jobs.some((job) => active_status_ids.has(get_status_id(job)));
-  
-  // the statistics only cover completed jobs and take a while to calculate, so they're only reloaded when that number changes.
-  const new_completed_job_count = jobs.filter((job) => get_status_id(job) === completed_status_id).length;
-  
-  if (completed_job_count !== null && new_completed_job_count !== completed_job_count)
-  {
-    load_stats();
-  }
-  
-  completed_job_count = new_completed_job_count;
+  return status_areas;
 };
 
 const append_stats_lines = (element, stats) =>
@@ -383,37 +541,6 @@ const create_stats_area = () =>
   return area.parent;
 };
 
-const load_jobs_callback = (status_code, raw_body, parsed_body) =>
-{
-  // whatever happens, keep refreshing if the last successful load had active jobs.
-  try
-  {
-    if (util.get_error_message(status_code, raw_body, parsed_body) !== null)
-    {
-      return;
-    }
-    
-    // the api returns every job as a plain list.
-    if (!Array.isArray(parsed_body))
-    {
-      util.message.set('job error: ' + raw_body, true);
-      return;
-    }
-    
-    show_jobs(parsed_body);
-  }
-  finally
-  {
-    schedule_refresh();
-  }
-};
-
-const load_jobs = () =>
-{
-  refresh_timeout = null;
-  job_api.get(null, load_jobs_callback);
-};
-
 const create_submit_form = () =>
 {
   const submit_form = document.createElement('form');
@@ -446,7 +573,7 @@ const create_submit_form = () =>
     phrase_input.value = '';
     
     // reload right away so that the new job shows up and the refresh timer starts if needed.
-    load_jobs();
+    load_all_lists();
   };
   
   // submitting the form sends the job in place instead of navigating. api.js checks the phrase for invalid characters.
@@ -474,16 +601,14 @@ export const jobs =
 {
   load_page: (event) =>
   {
-    // jobs.get always returns every job, so the page groups them by status itself.
-    job_lists = document.createElement('div');
-    
-    content.appendChild(job_lists);
+    // each status gets its own area, which fetches its own pages of jobs with the status_id parameter of jobs.get.
+    content.appendChild(create_status_areas());
     content.appendChild(document.createElement('br'));
     content.appendChild(create_stats_area());
     content.appendChild(document.createElement('br'));
     content.appendChild(create_submit_form());
     
-    load_jobs();
+    load_all_lists();
     load_stats();
   }
 };
