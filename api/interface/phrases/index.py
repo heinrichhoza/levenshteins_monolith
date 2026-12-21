@@ -20,9 +20,12 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   if page_number_error is not None:
     grievances.append(page_number_error)
   
-  page_size, page_size_error = PaginationQueryParams.PAGE_SIZE.get_value(query_params, return_error_message=True)
-  if page_size_error is not None:
-    grievances.append(page_size_error)
+  if PaginationQueryParams.PAGE_NUMBER.param_name in query_params:
+    page_size, page_size_error = PaginationQueryParams.PAGE_SIZE.get_value(query_params, return_error_message=True)
+    if page_size_error is not None:
+      grievances.append(page_size_error)
+  else:
+    page_size = None
   
   if len(grievances) > 0:
     raise BaseException('\n'.join(grievances))

@@ -3,8 +3,6 @@ from util.infrastructure.config import get_config_value
 import pymysql
 from enum import Enum
 
-from util.infrastructure.logger import get_logger
-
 __port = get_config_value('db_port')
 
 host = get_config_value('db_host')

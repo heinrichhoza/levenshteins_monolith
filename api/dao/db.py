@@ -209,9 +209,9 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
         phrase_id.append(phrase.id)
     
     if len(phrase_id) == 0:
-      phrase_id = False
-  else:
-    phrase_id = False
+      phrase_id = 'a bad id'
+  elif phrase_id is not None:
+    phrase_id = 'a bad id'
   
   source_phrase_id = None
   if isinstance(source_phrase, int):
