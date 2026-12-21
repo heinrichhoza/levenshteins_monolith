@@ -199,6 +199,19 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     phrase_id = target_phrase
   elif isinstance(target_phrase, Phrase):
     phrase_id = target_phrase.id
+  elif isinstance(target_phrase, (list, set, tuple)):
+    phrase_id = list()
+    
+    for phrase in target_phrase:
+      if isinstance(phrase, int):
+        phrase_id.append(phrase)
+      elif isinstance(phrase, Phrase):
+        phrase_id.append(phrase.id)
+    
+    if len(phrase_id) == 0:
+      phrase_id = False
+  else:
+    phrase_id = False
   
   source_phrase_id = None
   if isinstance(source_phrase, int):
@@ -217,8 +230,8 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   
   grievances = []
   
-  if phrase_id is not None and not isinstance(phrase_id, int):
-    grievances.append('a phrase id must be an integer.')
+  if phrase_id is not None and not isinstance(phrase_id, (int, list)):
+    grievances.append('a phrase must be a Phrase, an integer (a phrase id) or a list, set or tuple of Phrases and/or integers.')
   
   if not isinstance(calculated_only, bool):
     grievances.append('the "calculated only" flag must be a boolean.')
@@ -243,12 +256,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
   
   args = []
   
-  select_clause    = 'SELECT\n' \
-                     '  p.id AS phrase_id,\n' \
-                     '  p.max_calculated_distance AS max_calculated_distance'
-  if include_words:
-    select_clause += ',\n  GROUP_CONCAT(w.word ORDER BY p_w.idx SEPARATOR " ") AS full_phrase,\n' \
-                        '  GROUP_CONCAT(CONCAT(w.id, " ", w.word) ORDER BY p_w.idx SEPARATOR " ") AS words_with_ids'
+  select_clause    = f'SELECT\n{_get_phrase_select_fields(include_words)}'
   
   from_clause      = 'FROM phrases AS p'
   
@@ -262,9 +270,12 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     from_clause   += f'\n  INNER JOIN phrases_words AS p_w ON p_w.phrase_id = {word_table}\n' \
                         '    INNER JOIN words AS w ON w.id = p_w.word_id'
   where_predicates = []
-  if phrase_id is not None:
+  if isinstance(phrase_id, int):
     where_predicates.append('p.id = %s')
     args.append(phrase_id)
+  elif isinstance(phrase_id, list):
+    where_predicates.append(f'p.id IN ({", ".join(["%s"] * len(phrase_id))})')
+    args.extend(phrase_id)
   
   if calculated_only:
     where_predicates.append('p.max_calculated_distance > 0')
@@ -317,11 +328,7 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
       words = None
       full_phrase = None
       if include_words:
-        words = []
-        db_words = dbp['words_with_ids'].split(' ')
-        for j in range(0, len(db_words), 2):
-          words.append(Word(int(db_words[j]), db_words[j + 1]))
-        
+        words = _parse_words(dbp['words_with_ids'])
         full_phrase = dbp['full_phrase']
       
       phrases.append(Phrase(phrase_id, words, dbp['max_calculated_distance'], None, full_phrase))
@@ -342,6 +349,24 @@ def get_phrases(target_phrase:[Phrase, int] = None, calculated_only:bool = True,
     phrase_ct = cursor.get_cursor().execute(query, args)
   
   return phrases, phrase_ct
+
+def _get_phrase_select_fields(include_words:bool) -> str:
+  result =           '  p.id AS phrase_id,\n' \
+                     '  p.max_calculated_distance AS max_calculated_distance'
+  if include_words:
+    result += ',\n  GROUP_CONCAT(w.word ORDER BY p_w.idx SEPARATOR " ") AS full_phrase,\n' \
+                 '  GROUP_CONCAT(CONCAT(w.id, " ", w.word) ORDER BY p_w.idx SEPARATOR " ") AS words_with_ids'
+  
+  return result
+
+def _parse_words(words_with_ids:str) -> list[Word]:
+  words = []
+  
+  db_words = words_with_ids.split(' ')
+  for j in range(0, len(db_words), 2):
+    words.append(Word(int(db_words[j]), db_words[j + 1]))
+  
+  return words
 
 def save_phrase(phrase:Phrase, distances_ignore_spaces:bool = False) -> Phrase:
   if not isinstance(phrase, Phrase):
@@ -488,12 +513,13 @@ def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_
   select_clause   = 'SELECT\n' \
                     '  j.id AS job_id,\n' \
                     '  j.requested_distance AS requested_distance,\n' \
-                    '  j.phrase_id AS phrase_id,\n' \
                     '  j.status_id AS status_id,\n' \
+                    '  j.phrase_id AS phrase_id,\n' \
                     '  j.calculation_runtime AS calculation_runtime,\n' \
                     '  j.storage_runtime AS storage_runtime,\n' \
                     '  j.total_runtime AS total_runtime'
-  from_clause     = 'FROM jobs AS j'
+  from_clause     = 'FROM jobs AS j\n' \
+                    '  INNER JOIN phrases AS p ON p.id = j.phrase_id'
   
   where_predicates = []
   
@@ -527,16 +553,30 @@ def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_
   if len(limit_clause) > 0:
     clauses.append(limit_clause)
   
-  query  = '%s;' % ('\n'.join(clauses), )
-  args   = tuple(args)
-  result = []
+  query      = '%s;' % ('\n'.join(clauses), )
+  args       = tuple(args)
+  phrase_ids = set()
+  jobs       = dict() # by phrase id
+  result     = []
   with get_cursor() as cursor:
     ct = cursor.get_cursor().execute(query, args)
     for i in range(ct):
-      db_job = cursor.get_cursor().fetchone()
-      phrase = get_phrase_by_id(phrase_id=db_job['phrase_id'], include_words=True)
-      job = Job(db_job['job_id'], phrase, db_job['requested_distance'], STATUS_LOOKUP[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
+      db_job    = cursor.get_cursor().fetchone()
+      phrase_id = db_job['phrase_id']
+      job       = Job(db_job['job_id'], None, db_job['requested_distance'], STATUS_LOOKUP[db_job['status_id']], db_job['calculation_runtime'], db_job['storage_runtime'], db_job['total_runtime'])
+      
+      if phrase_id not in jobs:
+        jobs[phrase_id] = set()
+      
+      phrase_ids.add(phrase_id)
+      jobs[phrase_id].add(job)
+      
       result.append(job)
+  
+  phrases, phrase_ct = get_phrases(target_phrase=phrase_ids, include_words=include_words)
+  for phrase in phrases:
+    for job in jobs[phrase.id]:
+      job.phrase = phrase
   
   return result
 

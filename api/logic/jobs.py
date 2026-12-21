@@ -16,7 +16,7 @@ def get_next_job() -> Job:
   
   return jobs[0]
 
-def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
+def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInfo = None) -> list[Job]:
   grievances = []
   
   if status is not None and not isinstance(status, Status):
@@ -25,10 +25,13 @@ def get_jobs(status:Status = None, include_words:bool = False) -> list[Job]:
   if not isinstance(include_words, bool):
     grievances.append('the "include words" flag must be a boolean.')
   
+  if page_info is not None and not isinstance(page_info, PageInfo):
+    grievances.append('page info must be a PageInfo.')
+  
   if len(grievances) > 0:
     raise TypeError('\n'.join(grievances))
   
-  return get_db_jobs(status=status, include_words=include_words)
+  return get_db_jobs(status=status, include_words=include_words, page_info=page_info)
 
 def save_job(job:Job) -> Job:
   grievances = []

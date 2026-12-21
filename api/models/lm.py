@@ -79,6 +79,15 @@ class Status(Enum):
     self.status_id   = status_id
     self.status_name = status_name
   
+  def __eq__(self, other):
+    return self.status_id == other.status_id
+  
+  def __ne__(self, other):
+    return not self == other
+  
+  def __hash__(self):
+    return self.status_id
+  
   def __repr__(self) -> str:
     return str(self)
   
@@ -100,6 +109,18 @@ class Job:
     self.calculation_runtime = calculation_runtime
     self.storage_runtime = storage_runtime
     self.total_runtime = total_runtime
+  
+  def __eq__(self, other):
+    return isinstance(other, Job) and self.id == other.id \
+      and self.phrase == other.phrase \
+      and self.status == other.status \
+      and self.requested_distance == other.requested_distance
+  
+  def __ne__(self, other):
+    return not self == other
+  
+  def __hash__(self):
+    return hash((self.id, self.phrase, self.requested_distance, self.status))
   
   def __repr__(self) -> str:
     return f'Job({str(self)})'
