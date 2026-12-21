@@ -2,10 +2,15 @@ from exceptions.http_base import BadRequestException
 from logic.jobs import get_jobs, save_job
 from models.factories import job_factory
 from models.http import EndpointHelp, HTTPMIMETypes, EndpointData, HTTPStatusCodes, Response, HTTPHeaders
-from util.infrastructure.logger import get_logger
+from models.lm import Job
 from util.infrastructure.response_list_modifiers import PageInfo
 from util.levenshtein.jobs import GetJobsQueryParams
 from util.levenshtein.util import PaginationQueryParams
+
+class Jobs:
+  def __init__(self, jobs:list[Job], job_ct:int):
+    self.jobs = jobs
+    self.total_count = job_ct
 
 def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, body) -> Response:
   grievances = []
@@ -27,8 +32,8 @@ def _get(environment:dict, headers:dict, path_params:dict, query_params:dict, bo
   
   page_info = PageInfo(page_number, page_size)
   
-  jobs = get_jobs(status=status, include_words=True, page_info=page_info)
-  return Response(jobs, HTTPStatusCodes.HTTP200)
+  jobs, job_ct = get_jobs(status=status, include_words=True, page_info=page_info)
+  return Response(Jobs(jobs, job_ct), HTTPStatusCodes.HTTP200)
 
 get = EndpointData \
 (

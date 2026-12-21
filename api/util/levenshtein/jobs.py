@@ -5,6 +5,12 @@ def get_status(raw_value:str) -> Status:
   if raw_value is None:
     return None
   
+  if isinstance(raw_value, str):
+    try:
+      raw_value = int(raw_value)
+    except ValueError:
+      pass
+  
   if (not isinstance(raw_value, int) and not isinstance(raw_value, str)) or raw_value not in STATUS_LOOKUP:
     raise ValueError(f'"{raw_value}" is not a valid status.')
   

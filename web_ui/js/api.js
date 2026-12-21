@@ -60,7 +60,7 @@ export const jobs = (() =>
           
           if (status_id !== null)
           {
-            result.status_id = status_id;
+            result.status = status_id;
           }
           
           return result;

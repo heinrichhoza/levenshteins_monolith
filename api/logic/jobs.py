@@ -10,13 +10,13 @@ from models.lm import Job, Status, JobStatBlock, EMPTY_JOB_STAT_BLOCK
 from util.infrastructure.response_list_modifiers import PageInfo
 
 def get_next_job() -> Job:
-  jobs = get_db_jobs(status=Status.REQUESTED, include_words=True, page_info=PageInfo(1, 1))
-  if len(jobs) == 0:
+  jobs, job_ct = get_db_jobs(status=Status.REQUESTED, include_words=True, page_info=PageInfo(1, 1))
+  if job_ct == 0:
     return None
   
   return jobs[0]
 
-def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInfo = None) -> list[Job]:
+def get_jobs(status:Status = None, include_words:bool = False, page_info:PageInfo = None) -> tuple[list[Job], int]:
   grievances = []
   
   if status is not None and not isinstance(status, Status):
@@ -51,9 +51,9 @@ def save_job(job:Job) -> Job:
   if job.phrase is not None and job.phrase.id is not None:
     saved_phrase = get_phrase_by_words(job.phrase.words)
     if saved_phrase is not None:
-      dup_jobs = get_db_jobs(phrase=saved_phrase, minimum_request_distance=job.requested_distance)
+      dup_jobs, dup_job_ct = get_db_jobs(phrase=saved_phrase, minimum_request_distance=job.requested_distance)
       
-      if len(dup_jobs) > 0:
+      if dup_job_ct > 0:
         grievances.append(f'all phrases within edit distance {max(dup.requested_distance for dup in dup_jobs)} of the phrase "{job.phrase.full_phrase}" have already been requested.')
   
   if len(grievances) > 0:
@@ -62,8 +62,8 @@ def save_job(job:Job) -> Job:
   return save_db_job(job)
 
 def get_completed_job_stats(requested_distance:int = None, phrase_length:int = None) -> JobStatBlock:
-  jobs = get_jobs(status=Status.COMPLETED)
-  if len(jobs) == 0:
+  jobs, job_ct = get_jobs(status=Status.COMPLETED)
+  if job_ct == 0:
     return EMPTY_JOB_STAT_BLOCK
   
   grievances = []

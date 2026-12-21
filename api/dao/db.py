@@ -478,7 +478,7 @@ def update_distances(phrase:Phrase) -> Phrase:
   
   return result_phrase
 
-def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_distance:int = None, include_words:bool = False, page_info:PageInfo = PageInfo(1, None)) -> list[Job]:
+def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_distance:int = None, include_words:bool = False, page_info:PageInfo = PageInfo(1, None)) -> tuple[list[Job], int]:
   if page_info is None:
     page_info = PageInfo(1, None)
   
@@ -573,12 +573,26 @@ def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_
       
       result.append(job)
   
-  phrases, phrase_ct = get_phrases(target_phrase=phrase_ids, include_words=include_words)
-  for phrase in phrases:
-    for job in jobs[phrase.id]:
-      job.phrase = phrase
+  job_ct = 0
+  if len(phrase_ids) > 0:
+    phrases, phrase_ct = get_phrases(target_phrase=phrase_ids, include_words=include_words)
+    for phrase in phrases:
+      for job in jobs[phrase.id]:
+        job.phrase = phrase
   
-  return result
+    select_clause = 'SELECT COUNT(j.id) AS job_ct'
+    
+    clauses = [select_clause, from_clause]
+    if len(where_clause) > 0:
+      clauses.append(where_clause)
+    
+    query  = '\n'.join(clauses)
+    with get_cursor() as cursor:
+      ct        = cursor.get_cursor().execute(query, args)
+      db_result = cursor.get_cursor().fetchone()
+      job_ct    = db_result['job_ct']
+  
+  return result, job_ct
 
 def save_job(job:Job) -> Job:
   if not isinstance(job, Job):
