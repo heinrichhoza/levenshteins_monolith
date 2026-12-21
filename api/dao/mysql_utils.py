@@ -5,8 +5,10 @@ from enum import Enum
 
 from util.infrastructure.logger import get_logger
 
+__port = get_config_value('db_port')
+
 host = get_config_value('db_host')
-port = int(get_config_value('db_port'))
+port = 3306 if __port is None else int(__port)
 user_name = get_config_value('db_user')
 user_pw   = get_config_value('db_user_password')
 user_admin_name = get_config_value('db_user_admin')
