@@ -573,24 +573,24 @@ def get_jobs(status:Status = None, phrase:[Phrase, int] = None, minimum_request_
       
       result.append(job)
   
-  job_ct = 0
   if len(phrase_ids) > 0:
     phrases, phrase_ct = get_phrases(target_phrase=phrase_ids, include_words=include_words)
     for phrase in phrases:
       for job in jobs[phrase.id]:
         job.phrase = phrase
   
-    select_clause = 'SELECT COUNT(j.id) AS job_ct'
-    
-    clauses = [select_clause, from_clause]
-    if len(where_clause) > 0:
-      clauses.append(where_clause)
-    
-    query  = '\n'.join(clauses)
-    with get_cursor() as cursor:
-      ct        = cursor.get_cursor().execute(query, args)
-      db_result = cursor.get_cursor().fetchone()
-      job_ct    = db_result['job_ct']
+  select_clause = 'SELECT COUNT(j.id) AS job_ct'
+  
+  clauses = [select_clause, from_clause]
+  if len(where_clause) > 0:
+    clauses.append(where_clause)
+  
+  job_ct = None
+  query  = '\n'.join(clauses)
+  with get_cursor() as cursor:
+    ct        = cursor.get_cursor().execute(query, args)
+    db_result = cursor.get_cursor().fetchone()
+    job_ct    = db_result['job_ct']
   
   return result, job_ct
 
